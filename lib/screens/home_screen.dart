@@ -1,0 +1,364 @@
+import 'package:flutter/material.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F4EF),
+
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF8F4EF),
+        elevation: 0,
+        title: const Text(
+          'BookShare',
+          style: TextStyle(
+            color: Color(0xFF6B4F3A),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Bonjour, Mariam 👋',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF3E2F25),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              "Que souhaitez-vous lire aujourd'hui ?",
+              style: TextStyle(
+                fontSize: 14,
+                color: Color(0xFF8A7A6D),
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Rechercher un livre',
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: Color(0xFF6B4F3A),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            const Text(
+              'Nouveautés',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF3E2F25),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            SizedBox(
+              height: 210,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _bookCard(
+                    'Le Petit Prince',
+                    'Antoine de Saint-Exupéry',
+                    true,
+                  ),
+                  _bookCard(
+                    'L’Alchimiste',
+                    'Paulo Coelho',
+                    true,
+                  ),
+                  _bookCard(
+                    'Les Misérables',
+                    'Victor Hugo',
+                    false,
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            const Text(
+              'Recommandés pour vous',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF3E2F25),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            _recommendedCard(
+              'Une vie',
+              'Guy de Maupassant',
+            ),
+
+            const SizedBox(height: 15),
+
+            _recommendedCard(
+              'L’Étranger',
+              'Albert Camus',
+            ),
+
+            const SizedBox(height: 30),
+
+            const Text(
+              'Événements à venir',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF3E2F25),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            _eventCard(
+              'Club de lecture',
+              'Samedi 15h',
+            ),
+
+            const SizedBox(height: 80),
+          ],
+        ),
+      ),
+
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 0,
+        selectedItemColor: const Color(0xFF6B4F3A),
+        unselectedItemColor: const Color(0xFF8A7A6D),
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            label: 'Accueil',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.menu_book_outlined),
+            label: 'Catalogue',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.book_outlined),
+            label: 'Emprunts',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.event_outlined),
+            label: 'Événements',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            label: 'Profil',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bookCard(
+    String title,
+    String author,
+    bool available,
+  ) {
+    return Container(
+      width: 145,
+      margin: const EdgeInsets.only(right: 15),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFE5DCD3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 95,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEADFD4),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.menu_book,
+              size: 40,
+              color: Color(0xFF6B4F3A),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF3E2F25),
+            ),
+          ),
+
+          const SizedBox(height: 3),
+
+          Text(
+            author,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: Color(0xFF8A7A6D),
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            available ? 'Disponible' : 'Indisponible',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: available
+                  ? const Color(0xFF5E8C61)
+                  : const Color(0xFFB85C5C),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recommendedCard(
+    String title,
+    String author,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFE5DCD3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 65,
+            height: 80,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEADFD4),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.book,
+              color: Color(0xFF6B4F3A),
+            ),
+          ),
+
+          const SizedBox(width: 15),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF3E2F25),
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  author,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF8A7A6D),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _eventCard(
+    String title,
+    String date,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF6B4F3A),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.event,
+            color: Colors.white,
+            size: 35,
+          ),
+
+          const SizedBox(width: 15),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 5),
+
+              Text(
+                date,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
