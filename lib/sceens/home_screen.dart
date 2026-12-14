@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'messagerie_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -142,6 +143,38 @@ class HomeScreen extends StatelessWidget {
               category: 'Informatique',
               icon: Icons.computer,
             ),
+
+            const SizedBox(height: 20),
+
+            // Bouton Messagerie
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const MessagerieScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.message_outlined),
+                label: const Text('Ouvrir la messagerie'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: brown,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),

@@ -1,20 +1,31 @@
+
 import 'package:flutter/material.dart';
+import 'catalogue_screen.dart';
+import 'evenements_screen.dart';
+import 'emprunts_screen.dart';
+import 'messagerie_screen.dart';
+import 'profil_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  static const Color beige = Color(0xFFF8F4EF);
+  static const Color brown = Color(0xFF6B4F3A);
+  static const Color textColor = Color(0xFF3E2F25);
+  static const Color secondary = Color(0xFF8A7A6D);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F4EF),
+      backgroundColor: beige,
 
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F4EF),
+        backgroundColor: beige,
         elevation: 0,
         title: const Text(
           'BookShare',
           style: TextStyle(
-            color: Color(0xFF6B4F3A),
+            color: brown,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -22,7 +33,6 @@ class HomeScreen extends StatelessWidget {
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -31,7 +41,7 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF3E2F25),
+                color: textColor,
               ),
             ),
 
@@ -41,7 +51,7 @@ class HomeScreen extends StatelessWidget {
               "Que souhaitez-vous lire aujourd'hui ?",
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF8A7A6D),
+                color: secondary,
               ),
             ),
 
@@ -52,7 +62,7 @@ class HomeScreen extends StatelessWidget {
                 hintText: 'Rechercher un livre',
                 prefixIcon: const Icon(
                   Icons.search,
-                  color: Color(0xFF6B4F3A),
+                  color: brown,
                 ),
                 filled: true,
                 fillColor: Colors.white,
@@ -70,7 +80,7 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF3E2F25),
+                color: textColor,
               ),
             ),
 
@@ -107,7 +117,7 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF3E2F25),
+                color: textColor,
               ),
             ),
 
@@ -132,7 +142,7 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF3E2F25),
+                color: textColor,
               ),
             ),
 
@@ -143,6 +153,35 @@ class HomeScreen extends StatelessWidget {
               'Samedi 15h',
             ),
 
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const MessagerieScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.message_outlined),
+                label: const Text('Ouvrir la messagerie'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: brown,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+            ),
+
             const SizedBox(height: 80),
           ],
         ),
@@ -150,9 +189,57 @@ class HomeScreen extends StatelessWidget {
 
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 0,
-        selectedItemColor: const Color(0xFF6B4F3A),
-        unselectedItemColor: const Color(0xFF8A7A6D),
+        selectedItemColor: brown,
+        unselectedItemColor: secondary,
         type: BottomNavigationBarType.fixed,
+
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              break;
+
+            case 1:
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const CatalogueScreen(),
+                ),
+              );
+              break;
+
+            case 2:
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const EmpruntsScreen(),
+                ),
+              );
+              break;
+
+            case 3:
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const EvenementsScreen(),
+                ),
+              );
+              break;
+
+            case 4:
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const ProfilScreen(),
+                ),
+              );
+              break;
+          }
+        },
+
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -208,36 +295,30 @@ class HomeScreen extends StatelessWidget {
             child: const Icon(
               Icons.menu_book,
               size: 40,
-              color: Color(0xFF6B4F3A),
+              color: brown,
             ),
           ),
-
           const SizedBox(height: 10),
-
           Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: Color(0xFF3E2F25),
+              color: textColor,
             ),
           ),
-
           const SizedBox(height: 3),
-
           Text(
             author,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFF8A7A6D),
+              color: secondary,
             ),
           ),
-
           const SizedBox(height: 6),
-
           Text(
             available ? 'Disponible' : 'Indisponible',
             style: TextStyle(
@@ -277,12 +358,10 @@ class HomeScreen extends StatelessWidget {
             ),
             child: const Icon(
               Icons.book,
-              color: Color(0xFF6B4F3A),
+              color: brown,
             ),
           ),
-
           const SizedBox(width: 15),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,17 +371,15 @@ class HomeScreen extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF3E2F25),
+                    color: textColor,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   author,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF8A7A6D),
+                    color: secondary,
                   ),
                 ),
               ],
@@ -321,7 +398,7 @@ class HomeScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF6B4F3A),
+        color: brown,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -331,9 +408,7 @@ class HomeScreen extends StatelessWidget {
             color: Colors.white,
             size: 35,
           ),
-
           const SizedBox(width: 15),
-
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -345,9 +420,7 @@ class HomeScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 5),
-
               Text(
                 date,
                 style: const TextStyle(
