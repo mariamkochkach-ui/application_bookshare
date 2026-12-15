@@ -107,8 +107,7 @@ class LoginScreen extends StatelessWidget {
 
                     TextButton(
                       onPressed: () {
-                        print('BOUTON CREER COMPTE CLIQUE');
-
+debugPrint('BOUTON CREER COMPTE CLIQUE');
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) =>

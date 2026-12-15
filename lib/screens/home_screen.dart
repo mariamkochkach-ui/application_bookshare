@@ -14,6 +14,55 @@ class HomeScreen extends StatelessWidget {
   static const Color textColor = Color(0xFF3E2F25);
   static const Color secondary = Color(0xFF8A7A6D);
 
+  void _navigate(BuildContext context, int index) {
+    switch (index) {
+      case 0:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CatalogueScreen(),
+          ),
+        );
+        break;
+
+      case 1:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const EmpruntsScreen(),
+          ),
+        );
+        break;
+
+      case 2:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const EvenementsScreen(),
+          ),
+        );
+        break;
+
+      case 3:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const MessagerieScreen(),
+          ),
+        );
+        break;
+
+      case 4:
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ProfilScreen(),
+          ),
+        );
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -153,36 +202,7 @@ class HomeScreen extends StatelessWidget {
               'Samedi 15h',
             ),
 
-            const SizedBox(height: 20),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const MessagerieScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.message_outlined),
-                label: const Text('Ouvrir la messagerie'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brown,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 80),
+            const SizedBox(height: 30),
           ],
         ),
       ),
@@ -192,70 +212,24 @@ class HomeScreen extends StatelessWidget {
         selectedItemColor: brown,
         unselectedItemColor: secondary,
         type: BottomNavigationBarType.fixed,
-
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              break;
-
-            case 1:
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const CatalogueScreen(),
-                ),
-              );
-              break;
-
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const EmpruntsScreen(),
-                ),
-              );
-              break;
-
-            case 3:
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const EvenementsScreen(),
-                ),
-              );
-              break;
-
-            case 4:
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      const ProfilScreen(),
-                ),
-              );
-              break;
-          }
-        },
+        onTap: (index) => _navigate(context, index),
 
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            label: 'Accueil',
-          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.menu_book_outlined),
             label: 'Catalogue',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.book_outlined),
-            label: 'Emprunts',
+            label: 'Mes Emprunts',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.event_outlined),
             label: 'Événements',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.message_outlined),
+            label: 'Messages',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
