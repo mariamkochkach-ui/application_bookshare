@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'conversation_screen.dart';
 
 class MessagerieScreen extends StatefulWidget {
   const MessagerieScreen({super.key});
@@ -55,18 +56,31 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
     super.dispose();
   }
 
+  void ouvrirConversation(Map<String, dynamic> conversation) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ConversationScreen(
+          nom: conversation['name'],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filteredConversations =
         conversations.where((conversation) {
+      final recherche = searchController.text.toLowerCase();
+
       return conversation['name']
               .toString()
               .toLowerCase()
-              .contains(searchController.text.toLowerCase()) ||
+              .contains(recherche) ||
           conversation['message']
               .toString()
               .toLowerCase()
-              .contains(searchController.text.toLowerCase());
+              .contains(recherche);
     }).toList();
 
     return Scaffold(
@@ -74,7 +88,6 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
       appBar: AppBar(
         backgroundColor: beige,
         elevation: 0,
-        automaticallyImplyLeading: true,
         iconTheme: const IconThemeData(color: brown),
         title: const Text(
           'Messagerie',
@@ -97,7 +110,6 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                 color: textColor,
               ),
             ),
-
             const SizedBox(height: 20),
 
             TextField(
@@ -149,17 +161,12 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
     );
   }
 
-  Widget _conversationCard(Map<String, dynamic> conversation) {
+  Widget _conversationCard(
+      Map<String, dynamic> conversation) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Conversation avec ${conversation['name']}',
-            ),
-          ),
-        );
+        ouvrirConversation(conversation);
       },
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -184,7 +191,6 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                 ),
               ),
             ),
-
             const SizedBox(width: 13),
 
             Expanded(
@@ -199,9 +205,7 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                       fontSize: 15,
                     ),
                   ),
-
                   const SizedBox(height: 6),
-
                   Text(
                     conversation['message'],
                     maxLines: 1,
@@ -226,9 +230,7 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                     fontSize: 11,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 if (conversation['unread'])
                   const CircleAvatar(
                     radius: 5,

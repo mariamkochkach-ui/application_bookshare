@@ -25,6 +25,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
   final TextEditingController phoneController =
       TextEditingController();
 
+  String oldName = 'Mariam Kochkach';
+  String oldEmail = 'mariam@gmail.com';
+  String oldPhone = '';
+
   bool isEditing = false;
 
   @override
@@ -38,6 +42,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
   void saveProfile() {
     if (_formKey.currentState!.validate()) {
       setState(() {
+        oldName = nameController.text.trim();
+        oldEmail = emailController.text.trim();
+        oldPhone = phoneController.text.trim();
         isEditing = false;
       });
 
@@ -50,14 +57,32 @@ class _ProfilScreenState extends State<ProfilScreen> {
     }
   }
 
+  void editProfile() {
+    setState(() {
+      nameController.text = oldName;
+      emailController.text = oldEmail;
+      phoneController.text = oldPhone;
+      isEditing = true;
+    });
+  }
+
+  void cancelEditing() {
+    setState(() {
+      nameController.text = oldName;
+      emailController.text = oldEmail;
+      phoneController.text = oldPhone;
+      isEditing = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: beige,
-
       appBar: AppBar(
         backgroundColor: beige,
         elevation: 0,
+        iconTheme: const IconThemeData(color: brown),
         title: const Text(
           'Mon Profil',
           style: TextStyle(
@@ -67,7 +92,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
         ),
         centerTitle: true,
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -89,7 +113,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
               const SizedBox(height: 15),
 
               Text(
-                nameController.text,
+                oldName,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -121,7 +146,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     return null;
                   },
                 ),
-
                 _editField(
                   controller: emailController,
                   label: 'Adresse email',
@@ -135,7 +159,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     return null;
                   },
                 ),
-
                 _editField(
                   controller: phoneController,
                   label: 'Téléphone',
@@ -145,17 +168,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 _infoCard(
                   Icons.email_outlined,
                   'Adresse email',
-                  emailController.text,
+                  oldEmail,
                 ),
-
                 _infoCard(
                   Icons.phone_outlined,
                   'Téléphone',
-                  phoneController.text.isEmpty
-                      ? 'Non renseigné'
-                      : phoneController.text,
+                  oldPhone.isEmpty ? 'Non renseigné' : oldPhone,
                 ),
-
                 _infoCard(
                   Icons.calendar_month_outlined,
                   'Date d’inscription',
@@ -168,15 +187,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    if (isEditing) {
-                      saveProfile();
-                    } else {
-                      setState(() {
-                        isEditing = true;
-                      });
-                    }
-                  },
+                  onPressed: isEditing ? saveProfile : editProfile,
                   icon: Icon(
                     isEditing ? Icons.save : Icons.edit,
                   ),
@@ -202,11 +213,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () {
-                      setState(() {
-                        isEditing = false;
-                      });
-                    },
+                    onPressed: cancelEditing,
                     child: const Text('Annuler'),
                   ),
                 ),
