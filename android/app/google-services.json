@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "953987290498",
+    "project_id": "application-bookshare",
+    "storage_bucket": "application-bookshare.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:953987290498:android:76658f5e220143dd9fab9b",
+        "android_client_info": {
+          "package_name": "com.example.application_bookshare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLAg8Gz05oWqEv-WONOGYjVsld3KXnC8g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
