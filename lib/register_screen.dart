@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'screens/home_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -33,7 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  // Création du compte Firebase
+  // Création du compte Firebase et enregistrement dans Firestore
   Future<void> _creerCompte() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -44,15 +45,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
+      // 1. Création du compte dans Firebase Authentication
       final credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      await credential.user?.updateDisplayName(
-        '${_prenomController.text.trim()} ${_nomController.text.trim()}',
-      );
+      final user = credential.user!;
+
+      // 2. Récupération des informations
+      final nom = _nomController.text.trim();
+      final prenom = _prenomController.text.trim();
+      final email = _emailController.text.trim();
+
+      // 3. Enregistrement du nom complet dans Authentication
+      await user.updateDisplayName('$prenom $nom');
+
+      // 4. Enregistrement du profil dans Firestore
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'uid': user.uid,
+        'nom': nom,
+        'prenom': prenom,
+        'email': email,
+        'role': 'Membre',
+        'dateCreation': FieldValue.serverTimestamp(),
+      });
 
       if (!mounted) return;
 
@@ -63,12 +84,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
+      // 5. Redirection vers la page d'accueil
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => const HomeScreen(),
         ),
       );
+
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -97,15 +120,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: Colors.red,
         ),
       );
+
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Une erreur inattendue est survenue.'),
+        SnackBar(
+          content: Text('Erreur lors de l’enregistrement : $e'),
           backgroundColor: Colors.red,
         ),
       );
+
     } finally {
       if (mounted) {
         setState(() {
