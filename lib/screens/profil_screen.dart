@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
@@ -16,20 +18,95 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController nameController =
-      TextEditingController(text: 'Mariam Kochkach');
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
 
-  final TextEditingController emailController =
-      TextEditingController(text: 'mariam@gmail.com');
-
-  final TextEditingController phoneController =
-      TextEditingController();
-
-  String oldName = 'Mariam Kochkach';
-  String oldEmail = 'mariam@gmail.com';
+  String oldName = '';
+  String oldEmail = '';
   String oldPhone = '';
+  String dateInscription = 'Non disponible';
 
   bool isEditing = false;
+  bool isLoading = true;
+  bool isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      setState(() {
+        isLoading = false;
+      });
+      return;
+    }
+
+    try {
+      final document = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final data = document.data();
+
+      String name = user.displayName ?? '';
+
+      if (name.isEmpty && data != null) {
+        name = data['nomComplet'] ??
+            '${data['prenom'] ?? ''} ${data['nom'] ?? ''}'.trim();
+      }
+
+      final email = user.email ?? '';
+
+      final phone = data?['telephone'] ?? '';
+
+      String date = 'Non disponible';
+
+      if (data?['dateCreation'] is Timestamp) {
+        final dateTime =
+            (data!['dateCreation'] as Timestamp).toDate();
+
+        date =
+            '${dateTime.day.toString().padLeft(2, '0')}/'
+            '${dateTime.month.toString().padLeft(2, '0')}/'
+            '${dateTime.year}';
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        oldName = name;
+        oldEmail = email;
+        oldPhone = phone;
+        dateInscription = date;
+
+        nameController.text = name;
+        emailController.text = email;
+        phoneController.text = phone;
+
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur de chargement du profil : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -39,13 +116,38 @@ class _ProfilScreenState extends State<ProfilScreen> {
     super.dispose();
   }
 
-  void saveProfile() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> saveProfile() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      final newName = nameController.text.trim();
+      final newPhone = phoneController.text.trim();
+
+      await user.updateDisplayName(newName);
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({
+        'nomComplet': newName,
+        'telephone': newPhone,
+      });
+
+      if (!mounted) return;
+
       setState(() {
-        oldName = nameController.text.trim();
-        oldEmail = emailController.text.trim();
-        oldPhone = phoneController.text.trim();
+        oldName = newName;
+        oldPhone = newPhone;
         isEditing = false;
+        isSaving = false;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -54,13 +156,25 @@ class _ProfilScreenState extends State<ProfilScreen> {
           backgroundColor: Color(0xFF5E8C61),
         ),
       );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de la modification : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
   void editProfile() {
     setState(() {
       nameController.text = oldName;
-      emailController.text = oldEmail;
       phoneController.text = oldPhone;
       isEditing = true;
     });
@@ -69,7 +183,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
   void cancelEditing() {
     setState(() {
       nameController.text = oldName;
-      emailController.text = oldEmail;
       phoneController.text = oldPhone;
       isEditing = false;
     });
@@ -92,153 +205,170 @@ class _ProfilScreenState extends State<ProfilScreen> {
         ),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              const SizedBox(height: 15),
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: brown),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 15),
 
-              const CircleAvatar(
-                radius: 55,
-                backgroundColor: Color(0xFFE5DCD3),
-                child: Icon(
-                  Icons.person,
-                  size: 65,
-                  color: brown,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              Text(
-                oldName,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: textBrown,
-                ),
-              ),
-
-              const SizedBox(height: 5),
-
-              const Text(
-                'Membre BookShare',
-                style: TextStyle(
-                  color: secondaryBrown,
-                  fontSize: 14,
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              if (isEditing) ...[
-                _editField(
-                  controller: nameController,
-                  label: 'Nom complet',
-                  icon: Icons.person_outline,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Veuillez saisir votre nom';
-                    }
-                    return null;
-                  },
-                ),
-                _editField(
-                  controller: emailController,
-                  label: 'Adresse email',
-                  icon: Icons.email_outlined,
-                  validator: (value) {
-                    if (value == null ||
-                        !value.contains('@') ||
-                        !value.contains('.')) {
-                      return 'Adresse email invalide';
-                    }
-                    return null;
-                  },
-                ),
-                _editField(
-                  controller: phoneController,
-                  label: 'Téléphone',
-                  icon: Icons.phone_outlined,
-                ),
-              ] else ...[
-                _infoCard(
-                  Icons.email_outlined,
-                  'Adresse email',
-                  oldEmail,
-                ),
-                _infoCard(
-                  Icons.phone_outlined,
-                  'Téléphone',
-                  oldPhone.isEmpty ? 'Non renseigné' : oldPhone,
-                ),
-                _infoCard(
-                  Icons.calendar_month_outlined,
-                  'Date d’inscription',
-                  'Décembre 2026',
-                ),
-              ],
-
-              const SizedBox(height: 25),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: isEditing ? saveProfile : editProfile,
-                  icon: Icon(
-                    isEditing ? Icons.save : Icons.edit,
-                  ),
-                  label: Text(
-                    isEditing
-                        ? 'Enregistrer les modifications'
-                        : 'Modifier mon profil',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: brown,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.all(15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    const CircleAvatar(
+                      radius: 55,
+                      backgroundColor: Color(0xFFE5DCD3),
+                      child: Icon(
+                        Icons.person,
+                        size: 65,
+                        color: brown,
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(height: 15),
+
+                    Text(
+                      oldName.isEmpty ? 'Utilisateur' : oldName,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: textBrown,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    const Text(
+                      'Membre BookShare',
+                      style: TextStyle(
+                        color: secondaryBrown,
+                        fontSize: 14,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    if (isEditing) ...[
+                      _editField(
+                        controller: nameController,
+                        label: 'Nom complet',
+                        icon: Icons.person_outline,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Veuillez saisir votre nom';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      _editField(
+                        controller: phoneController,
+                        label: 'Téléphone',
+                        icon: Icons.phone_outlined,
+                      ),
+
+                      _infoCard(
+                        Icons.email_outlined,
+                        'Adresse email',
+                        oldEmail,
+                      ),
+                    ] else ...[
+                      _infoCard(
+                        Icons.email_outlined,
+                        'Adresse email',
+                        oldEmail,
+                      ),
+
+                      _infoCard(
+                        Icons.phone_outlined,
+                        'Téléphone',
+                        oldPhone.isEmpty
+                            ? 'Non renseigné'
+                            : oldPhone,
+                      ),
+
+                      _infoCard(
+                        Icons.calendar_month_outlined,
+                        'Date d’inscription',
+                        dateInscription,
+                      ),
+                    ],
+
+                    const SizedBox(height: 25),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: isSaving
+                            ? null
+                            : isEditing
+                                ? saveProfile
+                                : editProfile,
+                        icon: isSaving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                isEditing ? Icons.save : Icons.edit,
+                              ),
+                        label: Text(
+                          isSaving
+                              ? 'Enregistrement...'
+                              : isEditing
+                                  ? 'Enregistrer les modifications'
+                                  : 'Modifier mon profil',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: brown,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.all(15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (isEditing)
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: isSaving ? null : cancelEditing,
+                          child: const Text('Annuler'),
+                        ),
+                      ),
+
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        icon: const Icon(Icons.arrow_back),
+                        label: const Text('Retour'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: brown,
+                          side: const BorderSide(color: brown),
+                          padding: const EdgeInsets.all(15),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              if (isEditing)
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: cancelEditing,
-                    child: const Text('Annuler'),
-                  ),
-                ),
-
-              const SizedBox(height: 12),
-
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Retour'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: brown,
-                    side: const BorderSide(color: brown),
-                    padding: const EdgeInsets.all(15),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 

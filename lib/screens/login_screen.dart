@@ -1,9 +1,118 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../register_screen.dart';
+import 'home_screen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+
+  Future<void> _seConnecter() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez remplir tous les champs.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Connexion réussie !'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomeScreen(),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message;
+
+      switch (e.code) {
+        case 'user-not-found':
+          message = 'Aucun compte trouvé avec cet email.';
+          break;
+        case 'wrong-password':
+        case 'invalid-credential':
+          message = 'Email ou mot de passe incorrect.';
+          break;
+        case 'invalid-email':
+          message = 'Adresse email invalide.';
+          break;
+        case 'too-many-requests':
+          message = 'Trop de tentatives. Réessayez plus tard.';
+          break;
+        case 'network-request-failed':
+          message = 'Vérifiez votre connexion Internet.';
+          break;
+        default:
+          message = 'Erreur de connexion : ${e.message}';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Une erreur est survenue : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +130,7 @@ class LoginScreen extends StatelessWidget {
                   size: 80,
                   color: Color(0xFF6B4F3A),
                 ),
+
                 const SizedBox(height: 20),
 
                 const Text(
@@ -47,6 +157,7 @@ class LoginScreen extends StatelessWidget {
                 const SizedBox(height: 35),
 
                 TextField(
+                  controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     hintText: 'Entrez votre email',
@@ -62,10 +173,23 @@ class LoginScreen extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 TextField(
-                  obscureText: true,
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     hintText: 'Entrez votre mot de passe',
                     prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -80,7 +204,7 @@ class LoginScreen extends StatelessWidget {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _seConnecter,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6B4F3A),
                       foregroundColor: Colors.white,
@@ -88,7 +212,11 @@ class LoginScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('Se connecter'),
+                    child: _isLoading
+                        ? const CircularProgressIndicator(
+                            color: Colors.white,
+                          )
+                        : const Text('Se connecter'),
                   ),
                 ),
 
@@ -107,7 +235,6 @@ class LoginScreen extends StatelessWidget {
 
                     TextButton(
                       onPressed: () {
-debugPrint('BOUTON CREER COMPTE CLIQUE');
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) =>
