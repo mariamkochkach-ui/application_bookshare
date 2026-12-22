@@ -1,10 +1,13 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'catalogue_screen.dart';
 import 'evenements_screen.dart';
 import 'emprunts_screen.dart';
 import 'messagerie_screen.dart';
 import 'profil_screen.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -13,6 +16,31 @@ class HomeScreen extends StatelessWidget {
   static const Color brown = Color(0xFF6B4F3A);
   static const Color textColor = Color(0xFF3E2F25);
   static const Color secondary = Color(0xFF8A7A6D);
+
+  Future<void> _deconnexion(BuildContext context) async {
+    try {
+      await FirebaseAuth.instance.signOut();
+
+      if (!context.mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur de déconnexion : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   void _navigate(BuildContext context, int index) {
     switch (index) {
@@ -65,6 +93,12 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final nomUtilisateur =
+        user?.displayName?.trim().isNotEmpty == true
+            ? user!.displayName!
+            : 'Membre';
+
     return Scaffold(
       backgroundColor: beige,
 
@@ -78,6 +112,16 @@ class HomeScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Déconnexion',
+            icon: const Icon(
+              Icons.logout,
+              color: brown,
+            ),
+            onPressed: () => _deconnexion(context),
+          ),
+        ],
       ),
 
       body: SingleChildScrollView(
@@ -85,9 +129,9 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Bonjour, Mariam 👋',
-              style: TextStyle(
+            Text(
+              'Bonjour, $nomUtilisateur 👋',
+              style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: textColor,
@@ -272,7 +316,9 @@ class HomeScreen extends StatelessWidget {
               color: brown,
             ),
           ),
+
           const SizedBox(height: 10),
+
           Text(
             title,
             maxLines: 1,
@@ -282,7 +328,9 @@ class HomeScreen extends StatelessWidget {
               color: textColor,
             ),
           ),
+
           const SizedBox(height: 3),
+
           Text(
             author,
             maxLines: 1,
@@ -292,7 +340,9 @@ class HomeScreen extends StatelessWidget {
               color: secondary,
             ),
           ),
+
           const SizedBox(height: 6),
+
           Text(
             available ? 'Disponible' : 'Indisponible',
             style: TextStyle(
@@ -335,7 +385,9 @@ class HomeScreen extends StatelessWidget {
               color: brown,
             ),
           ),
+
           const SizedBox(width: 15),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +400,9 @@ class HomeScreen extends StatelessWidget {
                     color: textColor,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 Text(
                   author,
                   style: const TextStyle(
@@ -382,7 +436,9 @@ class HomeScreen extends StatelessWidget {
             color: Colors.white,
             size: 35,
           ),
+
           const SizedBox(width: 15),
+
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -394,7 +450,9 @@ class HomeScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 5),
+
               Text(
                 date,
                 style: const TextStyle(
