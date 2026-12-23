@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'emprunts_screen.dart';
 
 class DetailLivreScreen extends StatefulWidget {
@@ -25,33 +28,73 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
   static const Color brown = Color(0xFF6B4F3A);
 
   int note = 0;
+  bool chargement = false;
+
   final TextEditingController avisController = TextEditingController();
 
-  void demanderEmprunt() {
-    EmpruntsScreen.demandes.add({
-      'titre': widget.titre,
-      'auteur': widget.auteur,
+  Future<void> demanderEmprunt() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez vous connecter.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      chargement = true;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Votre demande a été enregistrée !'),
-      ),
-    );
+    try {
+      await FirebaseFirestore.instance.collection('emprunts').add({
+        'uid': user.uid,
+        'titre': widget.titre,
+        'auteur': widget.auteur,
+        'statut': 'En attente',
+        'dateDemande': FieldValue.serverTimestamp(),
+      });
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const EmpruntsScreen(),
-      ),
-    );
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Votre demande a été enregistrée !'),
+        ),
+      );
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const EmpruntsScreen(),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur : $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          chargement = false;
+        });
+      }
+    }
   }
 
   void envoyerAvis() {
     if (note == 0 || avisController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez choisir une note et écrire un avis.'),
+          content: Text(
+            'Veuillez choisir une note et écrire un avis.',
+          ),
         ),
       );
       return;
@@ -86,7 +129,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
         ),
         iconTheme: const IconThemeData(color: brown),
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -199,7 +241,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: demanderEmprunt,
+                onPressed: chargement ? null : demanderEmprunt,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: brown,
                   foregroundColor: Colors.white,
@@ -207,13 +249,17 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text(
-                  'Demander un emprunt',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: chargement
+                    ? const CircularProgressIndicator(
+                        color: Colors.white,
+                      )
+                    : const Text(
+                        'Demander un emprunt',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
 
@@ -244,7 +290,9 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                     });
                   },
                   icon: Icon(
-                    index < note ? Icons.star : Icons.star_border,
+                    index < note
+                        ? Icons.star
+                        : Icons.star_border,
                     color: const Color(0xFFA67C52),
                     size: 32,
                   ),

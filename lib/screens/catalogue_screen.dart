@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'detail_livre_screen.dart';
 
 class CatalogueScreen extends StatefulWidget {
@@ -17,29 +19,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       TextEditingController();
 
   String recherche = '';
-
-  final List<Map<String, String>> livres = [
-    {
-      'titre': 'Le Petit Prince',
-      'auteur': 'Antoine de Saint-Exupéry',
-      'categorie': 'Roman',
-    },
-    {
-      'titre': 'L\'Étranger',
-      'auteur': 'Albert Camus',
-      'categorie': 'Littérature',
-    },
-    {
-      'titre': 'Les Misérables',
-      'auteur': 'Victor Hugo',
-      'categorie': 'Roman',
-    },
-    {
-      'titre': 'L\'Alchimiste',
-      'auteur': 'Paulo Coelho',
-      'categorie': 'Développement personnel',
-    },
-  ];
 
   @override
   void dispose() {
@@ -62,14 +41,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final resultats = livres.where((livre) {
-      final texte = recherche.toLowerCase();
-
-      return livre['titre']!.toLowerCase().contains(texte) ||
-          livre['auteur']!.toLowerCase().contains(texte) ||
-          livre['categorie']!.toLowerCase().contains(texte);
-    }).toList();
-
     return Scaffold(
       backgroundColor: beige,
 
@@ -124,85 +95,164 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
             ),
           ),
 
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                const Text(
-                  'Tous les livres',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: brown,
-                  ),
-                ),
-                const Spacer(),
-                Text('${resultats.length} livres'),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
           Expanded(
-            child: resultats.isEmpty
-                ? const Center(
+            child: StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('livres')
+                  .snapshots(),
+
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: brown,
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Center(
                     child: Text(
-                      'Aucun livre trouvé',
+                      'Erreur lors du chargement des livres',
+                      style: TextStyle(color: brown),
+                    ),
+                  );
+                }
+
+                final documents = snapshot.data?.docs ?? [];
+
+                final livres = documents.map((doc) {
+                  final data = doc.data();
+
+                  return <String, String>{
+                    'id': doc.id,
+                    'titre': data['titre']?.toString() ?? '',
+                    'auteur': data['auteur']?.toString() ?? '',
+                    'categorie':
+                        data['categorie']?.toString() ?? '',
+                  };
+                }).toList();
+
+                final texte = recherche.toLowerCase().trim();
+
+                final resultats = livres.where((livre) {
+                  return livre['titre']!
+                          .toLowerCase()
+                          .contains(texte) ||
+                      livre['auteur']!
+                          .toLowerCase()
+                          .contains(texte) ||
+                      livre['categorie']!
+                          .toLowerCase()
+                          .contains(texte);
+                }).toList();
+
+                if (livres.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'Aucun livre disponible',
                       style: TextStyle(
                         color: brown,
                         fontSize: 17,
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: resultats.length,
-                    itemBuilder: (context, index) {
-                      final livre = resultats[index];
+                  );
+                }
 
-                      return Card(
-                        color: Colors.white,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: ListTile(
-                          onTap: () {
-                            ouvrirDetails(livre);
-                          },
-
-                          leading: const CircleAvatar(
-                            backgroundColor: beige,
-                            child: Icon(
-                              Icons.menu_book,
-                              color: brown,
-                            ),
-                          ),
-
-                          title: Text(
-                            livre['titre']!,
-                            style: const TextStyle(
-                              color: brown,
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          const Text(
+                            'Tous les livres',
+                            style: TextStyle(
+                              fontSize: 19,
                               fontWeight: FontWeight.bold,
+                              color: brown,
                             ),
                           ),
+                          const Spacer(),
+                          Text('${resultats.length} livres'),
+                        ],
+                      ),
+                    ),
 
-                          subtitle: Text(
-                            '${livre['auteur']}\n${livre['categorie']}',
-                          ),
+                    const SizedBox(height: 10),
 
-                          isThreeLine: true,
+                    Expanded(
+                      child: resultats.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Aucun livre trouvé',
+                                style: TextStyle(
+                                  color: brown,
+                                  fontSize: 17,
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: resultats.length,
+                              itemBuilder: (context, index) {
+                                final livre = resultats[index];
 
-                          trailing: const Icon(
-                            Icons.arrow_forward_ios,
-                            color: brown,
-                            size: 16,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                                return Card(
+                                  color: Colors.white,
+                                  margin: const EdgeInsets.only(
+                                    bottom: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(15),
+                                  ),
+                                  child: ListTile(
+                                    onTap: () {
+                                      ouvrirDetails(livre);
+                                    },
+
+                                    leading: const CircleAvatar(
+                                      backgroundColor: beige,
+                                      child: Icon(
+                                        Icons.menu_book,
+                                        color: brown,
+                                      ),
+                                    ),
+
+                                    title: Text(
+                                      livre['titre']!,
+                                      style: const TextStyle(
+                                        color: brown,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+
+                                    subtitle: Text(
+                                      '${livre['auteur']}\n'
+                                      '${livre['categorie']}',
+                                    ),
+
+                                    isThreeLine: true,
+
+                                    trailing: const Icon(
+                                      Icons.arrow_forward_ios,
+                                      color: brown,
+                                      size: 16,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),

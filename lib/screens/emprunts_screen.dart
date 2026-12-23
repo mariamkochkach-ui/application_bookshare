@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class EmpruntsScreen extends StatelessWidget {
   const EmpruntsScreen({super.key});
@@ -8,11 +10,10 @@ class EmpruntsScreen extends StatelessWidget {
   static const Color brown = Color(0xFF6B4F3A);
   static const Color secondary = Color(0xFF8A7A6D);
 
-  // Liste des demandes d'emprunt
-  static final List<Map<String, String>> demandes = [];
-
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -39,67 +40,96 @@ class EmpruntsScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            _buildDemandes(),
-            _buildEmptyState(
-              Icons.menu_book_outlined,
-              'Aucun emprunt en cours',
-            ),
-            _buildEmptyState(
-              Icons.history,
-              'Aucun historique disponible',
-            ),
-          ],
-        ),
+        body: user == null
+            ? const Center(
+                child: Text('Veuillez vous connecter.'),
+              )
+            : TabBarView(
+                children: [
+                  _buildDemandes(user.uid),
+                  _buildEmptyState(
+                    Icons.menu_book_outlined,
+                    'Aucun emprunt en cours',
+                  ),
+                  _buildEmptyState(
+                    Icons.history,
+                    'Aucun historique disponible',
+                  ),
+                ],
+              ),
       ),
     );
   }
 
-  Widget _buildDemandes() {
-    if (demandes.isEmpty) {
-      return _buildEmptyState(
-        Icons.menu_book_outlined,
-        'Aucune demande pour le moment',
-      );
-    }
+  Widget _buildDemandes(String uid) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('emprunts')
+          .where('uid', isEqualTo: uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: demandes.length,
-      itemBuilder: (context, index) {
-        final demande = demandes[index];
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text(
+              'Erreur de chargement des demandes.',
+            ),
+          );
+        }
 
-        return Card(
-          color: Colors.white,
-          margin: const EdgeInsets.only(bottom: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: beige,
-              child: Icon(
-                Icons.menu_book,
-                color: brown,
+        final demandes = snapshot.data?.docs ?? [];
+
+        if (demandes.isEmpty) {
+          return _buildEmptyState(
+            Icons.menu_book_outlined,
+            'Aucune demande pour le moment',
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: demandes.length,
+          itemBuilder: (context, index) {
+            final demande = demandes[index].data();
+
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
               ),
-            ),
-            title: Text(
-              demande['titre'] ?? '',
-              style: const TextStyle(
-                color: brown,
-                fontWeight: FontWeight.bold,
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: beige,
+                  child: Icon(
+                    Icons.menu_book,
+                    color: brown,
+                  ),
+                ),
+                title: Text(
+                  demande['titre'] ?? '',
+                  style: const TextStyle(
+                    color: brown,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  '${demande['auteur'] ?? ''}\n'
+                  'Statut : ${demande['statut'] ?? 'En attente'}',
+                ),
+                isThreeLine: true,
+                trailing: const Icon(
+                  Icons.hourglass_empty,
+                  color: brown,
+                ),
               ),
-            ),
-            subtitle: Text(
-              '${demande['auteur'] ?? ''}\nStatut : En attente',
-            ),
-            isThreeLine: true,
-            trailing: const Icon(
-              Icons.hourglass_empty,
-              color: brown,
-            ),
-          ),
+            );
+          },
         );
       },
     );
