@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'ajouter_livre_screen.dart';
 
 class AdminScreen extends StatelessWidget {
@@ -7,6 +8,20 @@ class AdminScreen extends StatelessWidget {
 
   static const Color beige = Color(0xFFF8F4EF);
   static const Color brown = Color(0xFF6B4F3A);
+
+  Future<void> _deconnexion(BuildContext context) async {
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur de déconnexion : $e'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +37,13 @@ class AdminScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Déconnexion',
+            icon: const Icon(Icons.logout, color: brown),
+            onPressed: () => _deconnexion(context),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -119,12 +141,17 @@ class AdminScreen extends StatelessWidget {
           ),
         ),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+        ),
         onTap: onTap ??
             () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Cette fonctionnalité sera connectée ensuite.'),
+                  content: Text(
+                    'Cette fonctionnalité sera connectée ensuite.',
+                  ),
                 ),
               );
             },

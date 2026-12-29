@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'screens/home_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -34,7 +33,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  // Création du compte Firebase et enregistrement dans Firestore
   Future<void> _creerCompte() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -45,7 +43,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      // 1. Création du compte dans Firebase Authentication
       final credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
@@ -54,15 +51,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       final user = credential.user!;
 
-      // 2. Récupération des informations
       final nom = _nomController.text.trim();
       final prenom = _prenomController.text.trim();
       final email = _emailController.text.trim();
 
-      // 3. Enregistrement du nom complet dans Authentication
       await user.updateDisplayName('$prenom $nom');
 
-      // 4. Enregistrement du profil dans Firestore
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -84,13 +78,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-      // 5. Redirection vers la page d'accueil
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeScreen(),
-        ),
-      );
+      // On ferme l'inscription.
+      // main.dart détecte le compte connecté et affiche HomeScreen.
+      Navigator.pop(context);
 
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -162,9 +152,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     color: Color(0xFF6B4F3A),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 const Center(
                   child: Text(
                     'Créer votre compte',
@@ -176,9 +164,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 const Center(
                   child: Text(
                     'Rejoignez votre bibliothèque',
@@ -189,7 +175,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 30),
 
                 _buildField(
@@ -198,7 +183,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   icon: Icons.person_outline,
                   controller: _nomController,
                 ),
-
                 const SizedBox(height: 16),
 
                 _buildField(
@@ -207,7 +191,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   icon: Icons.person_outline,
                   controller: _prenomController,
                 ),
-
                 const SizedBox(height: 16),
 
                 _buildField(
@@ -230,7 +213,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
 
                 _buildField(
@@ -263,7 +245,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
 
                 _buildField(
@@ -297,7 +278,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 25),
 
                 SizedBox(
@@ -325,7 +305,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                   ),
                 ),
-
                 const SizedBox(height: 20),
 
                 Center(
@@ -384,9 +363,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             color: Color(0xFF3E2F25),
           ),
         ),
-
         const SizedBox(height: 8),
-
         TextFormField(
           controller: controller,
           obscureText: obscureText,

@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../register_screen.dart';
-import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -42,21 +41,9 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
       );
 
-      if (!mounted) return;
+      // main.dart détecte automatiquement la connexion
+      // et ouvre l'écran selon le rôle du compte.
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Connexion réussie !'),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeScreen(),
-        ),
-      );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -130,9 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   size: 80,
                   color: Color(0xFF6B4F3A),
                 ),
-
                 const SizedBox(height: 20),
-
                 const Text(
                   'Bienvenue sur BookShare',
                   textAlign: TextAlign.center,
@@ -142,9 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Color(0xFF6B4F3A),
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 const Text(
                   'Connectez-vous pour accéder à votre bibliothèque',
                   textAlign: TextAlign.center,
@@ -153,9 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Color(0xFF8A7A6D),
                   ),
                 ),
-
                 const SizedBox(height: 35),
-
                 TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -169,9 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -197,9 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 25),
-
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -219,9 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text('Se connecter'),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -232,7 +207,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF8A7A6D),
                       ),
                     ),
-
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(
@@ -260,3 +234,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+ 
