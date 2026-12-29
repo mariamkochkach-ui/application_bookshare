@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AjouterLivreScreen extends StatefulWidget {
   const AjouterLivreScreen({super.key});
@@ -22,6 +24,8 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
   final codeBarresController = TextEditingController();
   final resumeController = TextEditingController();
   final tagsController = TextEditingController();
+
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -83,6 +87,93 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> ajouterLivre() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception('Vous devez être connecté.');
+      }
+
+      // Vérifier le rôle du compte connecté
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      if (!mounted) return;
+
+      if (userDoc.data()?['role'] != 'Bibliothécaire') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Accès refusé : réservé au bibliothécaire.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Transformer les tags séparés par des virgules en liste
+      final tags = tagsController.text
+          .split(',')
+          .map((tag) => tag.trim())
+          .where((tag) => tag.isNotEmpty)
+          .toList();
+
+      await FirebaseFirestore.instance.collection('livres').add({
+        'titre': titreController.text.trim(),
+        'auteur': auteurController.text.trim(),
+        'isbn': isbnController.text.trim(),
+        'codeBarres': codeBarresController.text.trim(),
+        'resume': resumeController.text.trim(),
+        'tags': tags,
+        'categorie': tags.isNotEmpty ? tags.first : '',
+        'dateAjout': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le livre a été ajouté avec succès !'),
+        ),
+      );
+
+      Navigator.pop(context);
+    } on FirebaseException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur Firebase : ${e.message}'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -211,32 +302,27 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Les informations sont prêtes.',
-                          ),
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: isLoading ? null : ajouterLivre,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: brown,
                     foregroundColor: Colors.white,
+                    disabledBackgroundColor: brown.withValues(alpha: 0.6),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Ajouter le livre',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: isLoading
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                        )
+                      : const Text(
+                          'Ajouter le livre',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 20),
