@@ -36,15 +36,26 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      debugPrint('========== LOGIN START ==========');
+      debugPrint('Email: $email');
+
+      final credential = await FirebaseAuth.instance
+          .signInWithEmailAndPassword(
         email: email,
         password: password,
       );
 
-      // main.dart détecte automatiquement la connexion
-      // et ouvre l'écran selon le rôle du compte.
+      debugPrint('LOGIN SUCCESS');
+      debugPrint('UID: ${credential.user?.uid}');
+      debugPrint('Email: ${credential.user?.email}');
+
+      // main.dart ouvre automatiquement
+      // l'espace correspondant au rôle.
 
     } on FirebaseAuthException catch (e) {
+      debugPrint('LOGIN ERROR CODE: ${e.code}');
+      debugPrint('LOGIN ERROR MESSAGE: ${e.message}');
+
       if (!mounted) return;
 
       String message;
@@ -66,6 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
         case 'network-request-failed':
           message = 'Vérifiez votre connexion Internet.';
           break;
+        case 'user-disabled':
+          message = 'Ce compte est désactivé.';
+          break;
         default:
           message = 'Erreur de connexion : ${e.message}';
       }
@@ -76,7 +90,10 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: Colors.red,
         ),
       );
+
     } catch (e) {
+      debugPrint('GENERAL LOGIN ERROR: $e');
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -85,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: Colors.red,
         ),
       );
+
     } finally {
       if (mounted) {
         setState(() {
@@ -118,6 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: Color(0xFF6B4F3A),
                 ),
                 const SizedBox(height: 20),
+
                 const Text(
                   'Bienvenue sur BookShare',
                   textAlign: TextAlign.center,
@@ -127,7 +146,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Color(0xFF6B4F3A),
                   ),
                 ),
+
                 const SizedBox(height: 10),
+
                 const Text(
                   'Connectez-vous pour accéder à votre bibliothèque',
                   textAlign: TextAlign.center,
@@ -136,7 +157,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Color(0xFF8A7A6D),
                   ),
                 ),
+
                 const SizedBox(height: 35),
+
                 TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -150,7 +173,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 20),
+
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -176,7 +201,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 25),
+
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -196,7 +223,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text('Se connecter'),
                   ),
                 ),
+
                 const SizedBox(height: 20),
+
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -234,4 +263,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
- 
