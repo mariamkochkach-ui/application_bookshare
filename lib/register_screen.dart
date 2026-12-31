@@ -34,9 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _creerCompte() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
@@ -57,17 +55,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       await user.updateDisplayName('$prenom $nom');
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .set({
-        'uid': user.uid,
-        'nom': nom,
-        'prenom': prenom,
-        'email': email,
-        'role': 'Membre',
-        'dateCreation': FieldValue.serverTimestamp(),
-      });
+      final batch = FirebaseFirestore.instance.batch();
+
+      batch.set(
+        FirebaseFirestore.instance.collection('users').doc(user.uid),
+        {
+          'uid': user.uid,
+          'nom': nom,
+          'prenom': prenom,
+          'email': email,
+          'role': 'Membre',
+          'dateCreation': FieldValue.serverTimestamp(),
+        },
+      );
+
+      batch.set(
+        FirebaseFirestore.instance
+            .collection('public_profiles')
+            .doc(user.uid),
+        {
+          'uid': user.uid,
+          'nom': nom,
+          'prenom': prenom,
+          'role': 'Membre',
+        },
+      );
+
+      await batch.commit();
 
       if (!mounted) return;
 
@@ -78,10 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-      // On ferme l'inscription.
-      // main.dart détecte le compte connecté et affiche HomeScreen.
       Navigator.pop(context);
-
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -101,7 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           message = 'Vérifiez votre connexion Internet.';
           break;
         default:
-          message = 'Erreur lors de la création du compte : ${e.message}';
+          message = 'Erreur : ${e.message}';
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -110,7 +121,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: Colors.red,
         ),
       );
-
     } catch (e) {
       if (!mounted) return;
 
@@ -120,7 +130,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: Colors.red,
         ),
       );
-
     } finally {
       if (mounted) {
         setState(() {
@@ -203,13 +212,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'Veuillez entrer votre email';
                     }
-
                     if (!RegExp(
                       r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
                     ).hasMatch(value.trim())) {
                       return 'Email invalide';
                     }
-
                     return null;
                   },
                 ),
@@ -237,11 +244,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Veuillez entrer un mot de passe';
                     }
-
                     if (value.length < 8) {
                       return '8 caractères minimum';
                     }
-
                     return null;
                   },
                 ),
@@ -270,11 +275,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Confirmez votre mot de passe';
                     }
-
                     if (value != _passwordController.text) {
                       return 'Les mots de passe ne correspondent pas';
                     }
-
                     return null;
                   },
                 ),
