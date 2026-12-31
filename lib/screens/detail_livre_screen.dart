@@ -29,6 +29,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
   int note = 0;
   bool chargement = false;
+  bool envoiAvis = false;
 
   final TextEditingController avisController = TextEditingController();
 
@@ -75,9 +76,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur : $e'),
-        ),
+        SnackBar(content: Text('Erreur : $e')),
       );
     } finally {
       if (mounted) {
@@ -88,7 +87,18 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
     }
   }
 
-  void envoyerAvis() {
+  Future<void> envoyerAvis() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez vous connecter.'),
+        ),
+      );
+      return;
+    }
+
     if (note == 0 || avisController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -100,11 +110,45 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Votre avis est prêt.'),
-      ),
-    );
+    setState(() {
+      envoiAvis = true;
+    });
+
+    try {
+      await FirebaseFirestore.instance.collection('avis').add({
+        'uid': user.uid,
+        'titreLivre': widget.titre,
+        'auteurLivre': widget.auteur,
+        'note': note,
+        'commentaire': avisController.text.trim(),
+        'dateCreation': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      setState(() {
+        note = 0;
+        avisController.clear();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Votre avis a été envoyé avec succès !'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur : $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          envoiAvis = false;
+        });
+      }
+    }
   }
 
   @override
@@ -136,7 +180,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
           children: [
             const SizedBox(height: 15),
 
-            // Couverture du livre
             Container(
               width: 150,
               height: 190,
@@ -153,7 +196,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 25),
 
-            // Titre
             Text(
               widget.titre,
               textAlign: TextAlign.center,
@@ -166,7 +208,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 10),
 
-            // Auteur
             Text(
               widget.auteur,
               style: const TextStyle(
@@ -177,7 +218,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 18),
 
-            // Catégorie
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 18,
@@ -198,7 +238,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 25),
 
-            // Disponibilité
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -236,7 +275,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 25),
 
-            // Demande d'emprunt
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -265,7 +303,6 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 30),
 
-            // Évaluation
             const Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -284,11 +321,13 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(5, (index) {
                 return IconButton(
-                  onPressed: () {
-                    setState(() {
-                      note = index + 1;
-                    });
-                  },
+                  onPressed: envoiAvis
+                      ? null
+                      : () {
+                          setState(() {
+                            note = index + 1;
+                          });
+                        },
                   icon: Icon(
                     index < note
                         ? Icons.star
@@ -302,10 +341,10 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
             const SizedBox(height: 15),
 
-            // Avis
             TextField(
               controller: avisController,
               maxLines: 3,
+              enabled: !envoiAvis,
               decoration: InputDecoration(
                 hintText: 'Écrire un court avis sur ce livre...',
                 filled: true,
@@ -323,7 +362,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
               width: double.infinity,
               height: 48,
               child: OutlinedButton(
-                onPressed: envoyerAvis,
+                onPressed: envoiAvis ? null : envoyerAvis,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: brown,
                   side: const BorderSide(color: brown),
@@ -331,7 +370,16 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text('Envoyer mon avis'),
+                child: envoiAvis
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: brown,
+                        ),
+                      )
+                    : const Text('Envoyer mon avis'),
               ),
             ),
 
