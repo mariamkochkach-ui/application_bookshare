@@ -16,6 +16,9 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // Déconnexion automatique au démarrage
+  await FirebaseAuth.instance.signOut();
+
   runApp(const BookShareApp());
 }
 

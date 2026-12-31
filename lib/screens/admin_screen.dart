@@ -1,7 +1,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'ajouter_livre_screen.dart';
+import 'emprunts_admin_screen.dart';
+import 'gerer_livres_screen.dart';
 
 class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
@@ -58,6 +61,7 @@ class AdminScreen extends StatelessWidget {
           ),
           const SizedBox(height: 25),
 
+          // Ajouter un livre
           _adminItem(
             context,
             icon: Icons.add_box_outlined,
@@ -74,13 +78,24 @@ class AdminScreen extends StatelessWidget {
             },
           ),
 
+          // Gérer les livres
           _adminItem(
             context,
             icon: Icons.library_books_outlined,
             title: 'Gérer les livres',
-            subtitle: 'Ajouter et supprimer des livres',
+            subtitle: 'Consulter, modifier et supprimer des livres',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const GererLivresScreen(),
+                ),
+              );
+            },
           ),
 
+          // Gérer les membres
           _adminItem(
             context,
             icon: Icons.people_outline,
@@ -88,13 +103,24 @@ class AdminScreen extends StatelessWidget {
             subtitle: 'Consulter et gérer les membres',
           ),
 
+          // Emprunts et retours
           _adminItem(
             context,
             icon: Icons.assignment_outlined,
             title: 'Emprunts et retours',
             subtitle: 'Valider les emprunts et les retours',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const EmpruntsAdminScreen(),
+                ),
+              );
+            },
           ),
 
+          // Modérer les messages
           _adminItem(
             context,
             icon: Icons.message_outlined,
@@ -102,6 +128,7 @@ class AdminScreen extends StatelessWidget {
             subtitle: 'Gérer les messages',
           ),
 
+          // Publier les événements
           _adminItem(
             context,
             icon: Icons.event_outlined,
