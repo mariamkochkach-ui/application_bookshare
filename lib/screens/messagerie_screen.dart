@@ -1,181 +1,219 @@
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'conversation_screen.dart';
 
-class MessagerieScreen extends StatefulWidget {
+class MessagerieScreen extends StatelessWidget {
   const MessagerieScreen({super.key});
 
-  @override
-  State<MessagerieScreen> createState() =>
-      _MessagerieScreenState();
-}
-
-class _MessagerieScreenState extends State<MessagerieScreen> {
   static const Color beige = Color(0xFFF8F4EF);
   static const Color brown = Color(0xFF6B4F3A);
   static const Color secondary = Color(0xFF8A7A6D);
   static const Color textColor = Color(0xFF3E2F25);
 
-  final TextEditingController searchController =
-      TextEditingController();
-
-  final List<Map<String, dynamic>> conversations = [
-    {
-      'name': 'Sophie Martin',
-      'message': 'Bonjour, le livre est disponible !',
-      'time': '14:30',
-      'initial': 'S',
-      'unread': true,
-    },
-    {
-      'name': 'Ahmed Ben Ali',
-      'message': 'Merci pour votre réponse.',
-      'time': '12:15',
-      'initial': 'A',
-      'unread': true,
-    },
-    {
-      'name': 'Lina Trabelsi',
-      'message': 'Quand pouvons-nous nous rencontrer ?',
-      'time': 'Hier',
-      'initial': 'L',
-      'unread': false,
-    },
-    {
-      'name': 'Yasmine Saidi',
-      'message': "J'ai bien reçu le livre.",
-      'time': 'Hier',
-      'initial': 'Y',
-      'unread': false,
-    },
-  ];
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
-
-  void ouvrirConversation(Map<String, dynamic> conversation) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ConversationScreen(
-          nom: conversation['name'],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final filteredConversations =
-        conversations.where((conversation) {
-      final recherche = searchController.text.toLowerCase();
+    final user = FirebaseAuth.instance.currentUser;
 
-      return conversation['name']
-              .toString()
-              .toLowerCase()
-              .contains(recherche) ||
-          conversation['message']
-              .toString()
-              .toLowerCase()
-              .contains(recherche);
-    }).toList();
+    if (user == null) {
+      return const Scaffold(
+        body: Center(child: Text('Veuillez vous connecter.')),
+      );
+    }
 
-    return Scaffold(
-      backgroundColor: beige,
-      appBar: AppBar(
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
         backgroundColor: beige,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: brown),
-        title: const Text(
-          'Messagerie',
-          style: TextStyle(
-            color: brown,
-            fontWeight: FontWeight.bold,
+        appBar: AppBar(
+          backgroundColor: beige,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: brown),
+          title: const Text(
+            'Messagerie',
+            style: TextStyle(
+              color: brown,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          bottom: const TabBar(
+            labelColor: brown,
+            unselectedLabelColor: secondary,
+            indicatorColor: brown,
+            tabs: [
+              Tab(text: 'Conversations'),
+              Tab(text: 'Membres'),
+            ],
           ),
         ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        body: TabBarView(
           children: [
-            const Text(
-              'Vos conversations',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            TextField(
-              controller: searchController,
-              onChanged: (value) {
-                setState(() {});
-              },
-              decoration: InputDecoration(
-                hintText: 'Rechercher une conversation',
-                hintStyle: const TextStyle(color: secondary),
-                prefixIcon: const Icon(
-                  Icons.search,
-                  color: brown,
-                ),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            Expanded(
-              child: filteredConversations.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'Aucune conversation trouvée',
-                        style: TextStyle(color: secondary),
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: filteredConversations.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final conversation =
-                            filteredConversations[index];
-
-                        return _conversationCard(conversation);
-                      },
-                    ),
-            ),
+            _conversations(user.uid),
+            _membres(user.uid),
           ],
         ),
       ),
     );
   }
 
-  Widget _conversationCard(
-      Map<String, dynamic> conversation) {
+  Widget _conversations(String uid) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('conversations')
+          .where('participants', arrayContains: uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Erreur de chargement des conversations.'),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(color: brown),
+          );
+        }
+
+        final docs = snapshot.data?.docs.toList() ?? [];
+
+        if (docs.isEmpty) {
+          return const Center(
+            child: Text(
+              'Aucune conversation pour le moment.',
+              style: TextStyle(color: secondary),
+            ),
+          );
+        }
+
+        docs.sort((a, b) {
+          final dateA = a.data()['updatedAt'] as Timestamp?;
+          final dateB = b.data()['updatedAt'] as Timestamp?;
+
+          return (dateB?.millisecondsSinceEpoch ?? 0)
+              .compareTo(dateA?.millisecondsSinceEpoch ?? 0);
+        });
+
+        return ListView.separated(
+          padding: const EdgeInsets.all(20),
+          itemCount: docs.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final data = docs[index].data();
+
+            final participants =
+                List<String>.from(data['participants'] ?? []);
+
+            final otherUid = participants.firstWhere(
+              (id) => id != uid,
+              orElse: () => '',
+            );
+
+            if (otherUid.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            final names = Map<String, dynamic>.from(
+              data['participantNames'] ?? {},
+            );
+
+            final nom = names[otherUid]?.toString() ?? 'Membre';
+
+            return _carte(
+              context,
+              nom,
+              data['lastMessage']?.toString() ?? 'Conversation',
+              otherUid,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _membres(String uid) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('public_profiles')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('Erreur de chargement des membres.'),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(color: brown),
+          );
+        }
+
+        final membres = snapshot.data?.docs
+                .where((doc) => doc.id != uid)
+                .toList() ??
+            [];
+
+        if (membres.isEmpty) {
+          return const Center(
+            child: Text(
+              'Aucun autre membre disponible.',
+              style: TextStyle(color: secondary),
+            ),
+          );
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.all(20),
+          itemCount: membres.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final data = membres[index].data();
+
+            final nom =
+                '${data['prenom'] ?? ''} ${data['nom'] ?? ''}'.trim();
+
+            return _carte(
+              context,
+              nom.isEmpty ? 'Membre' : nom,
+              data['role']?.toString() ?? 'Membre',
+              membres[index].id,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _carte(
+    BuildContext context,
+    String nom,
+    String subtitle,
+    String otherUid,
+  ) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        ouvrirConversation(conversation);
-      },
+      onTap: otherUid.isEmpty
+          ? null
+          : () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ConversationScreen(
+                    nom: nom,
+                    autreUid: otherUid,
+                  ),
+                ),
+              );
+            },
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: const Color(0xFFE5DCD3),
-          ),
+          border: Border.all(color: const Color(0xFFE5DCD3)),
         ),
         child: Row(
           children: [
@@ -183,7 +221,7 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
               radius: 25,
               backgroundColor: const Color(0xFFEADFD4),
               child: Text(
-                conversation['initial'],
+                nom.isNotEmpty ? nom[0].toUpperCase() : 'M',
                 style: const TextStyle(
                   color: brown,
                   fontSize: 19,
@@ -192,13 +230,12 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
               ),
             ),
             const SizedBox(width: 13),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    conversation['name'],
+                    nom,
                     style: const TextStyle(
                       color: textColor,
                       fontWeight: FontWeight.bold,
@@ -207,7 +244,7 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    conversation['message'],
+                    subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -218,25 +255,10 @@ class _MessagerieScreenState extends State<MessagerieScreen> {
                 ],
               ),
             ),
-
-            const SizedBox(width: 8),
-
-            Column(
-              children: [
-                Text(
-                  conversation['time'],
-                  style: const TextStyle(
-                    color: secondary,
-                    fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (conversation['unread'])
-                  const CircleAvatar(
-                    radius: 5,
-                    backgroundColor: brown,
-                  ),
-              ],
+            const Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: secondary,
             ),
           ],
         ),
