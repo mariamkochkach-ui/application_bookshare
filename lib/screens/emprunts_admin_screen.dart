@@ -7,6 +7,7 @@ class EmpruntsAdminScreen extends StatelessWidget {
 
   static const Color beige = Color(0xFFF8F4EF);
   static const Color brown = Color(0xFF6B4F3A);
+  static const Color secondary = Color(0xFF8A7A6D);
 
   Future<void> _changerStatut(
     BuildContext context,
@@ -45,9 +46,7 @@ class EmpruntsAdminScreen extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur : $e'),
-        ),
+        SnackBar(content: Text('Erreur : $e')),
       );
     }
   }
@@ -64,31 +63,42 @@ class EmpruntsAdminScreen extends StatelessWidget {
         String message;
 
         if (statut == 'En cours') {
-          message = 'Voulez-vous accepter la demande de "$titre" ?';
+          message =
+              'Voulez-vous accepter la demande de "$titre" ?';
         } else if (statut == 'Refusé') {
-          message = 'Voulez-vous refuser la demande de "$titre" ?';
+          message =
+              'Voulez-vous refuser la demande de "$titre" ?';
         } else {
-          message = 'Confirmer le retour du livre "$titre" ?';
+          message =
+              'Confirmer le retour du livre "$titre" ?';
         }
 
         return AlertDialog(
-          title: const Text('Confirmation'),
+          backgroundColor: beige,
+          title: const Text(
+            'Confirmation',
+            style: TextStyle(
+              color: brown,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           content: Text(message),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Annuler'),
+              onPressed: () =>
+                  Navigator.pop(dialogContext, false),
+              child: const Text(
+                'Annuler',
+                style: TextStyle(color: secondary),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: brown,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () =>
+                  Navigator.pop(dialogContext, true),
               child: const Text('Confirmer'),
             ),
           ],
@@ -142,7 +152,9 @@ class EmpruntsAdminScreen extends StatelessWidget {
             if (snapshot.connectionState ==
                 ConnectionState.waiting) {
               return const Center(
-                child: CircularProgressIndicator(),
+                child: CircularProgressIndicator(
+                  color: brown,
+                ),
               );
             }
 
@@ -153,6 +165,7 @@ class EmpruntsAdminScreen extends StatelessWidget {
                   child: Text(
                     'Erreur de chargement. Vérifiez les permissions Firestore.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(color: secondary),
                   ),
                 ),
               );
@@ -223,16 +236,22 @@ class EmpruntsAdminScreen extends StatelessWidget {
         final document = emprunts[index];
         final data = document.data();
 
-        final titre = data['titre'] ?? 'Livre sans titre';
-        final auteur = data['auteur'] ?? '';
-        final statut = data['statut'] ?? 'En attente';
-        final uid = data['uid'] ?? '';
+        final titre =
+            data['titre']?.toString() ?? 'Livre sans titre';
+        final auteur =
+            data['auteur']?.toString() ?? '';
+        final statut =
+            data['statut']?.toString() ?? 'En attente';
+        final uid = data['uid']?.toString() ?? '';
 
         return Card(
           color: Colors.white,
           margin: const EdgeInsets.only(bottom: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
+            side: const BorderSide(
+              color: Color(0xFFE5DCD3),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(15),
@@ -257,6 +276,22 @@ class EmpruntsAdminScreen extends StatelessWidget {
                     color: Colors.grey,
                   ),
                 ),
+                if (data['dateDemande'] is Timestamp)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      'Date de demande : '
+                      '${_formatDate(data['dateDemande'])}',
+                    ),
+                  ),
+                if (data['dateRetour'] is Timestamp)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      'Date de retour : '
+                      '${_formatDate(data['dateRetour'])}',
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Text(
                   'Statut : $statut',
@@ -266,7 +301,6 @@ class EmpruntsAdminScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-
                 if (statut == 'En attente')
                   Wrap(
                     spacing: 8,
@@ -305,7 +339,6 @@ class EmpruntsAdminScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-
                 if (statut == 'En cours')
                   SizedBox(
                     width: double.infinity,
@@ -322,8 +355,12 @@ class EmpruntsAdminScreen extends StatelessWidget {
                           titre,
                         );
                       },
-                      icon: const Icon(Icons.assignment_turned_in),
-                      label: const Text('Enregistrer le retour'),
+                      icon: const Icon(
+                        Icons.assignment_turned_in,
+                      ),
+                      label: const Text(
+                        'Enregistrer le retour',
+                      ),
                     ),
                   ),
               ],
@@ -332,5 +369,13 @@ class EmpruntsAdminScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _formatDate(dynamic value) {
+    if (value is! Timestamp) return '';
+
+    final date = value.toDate();
+
+    return '${date.day}/${date.month}/${date.year}';
   }
 }

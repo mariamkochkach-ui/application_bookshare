@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'catalogue_screen.dart';
 import 'evenements_screen.dart';
@@ -8,6 +9,7 @@ import 'emprunts_screen.dart';
 import 'messagerie_screen.dart';
 import 'profil_screen.dart';
 import 'login_screen.dart';
+import 'detail_livre_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -43,65 +45,66 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _navigate(BuildContext context, int index) {
+    Widget? page;
+
     switch (index) {
       case 0:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const CatalogueScreen(),
-          ),
-        );
+        page = const CatalogueScreen();
         break;
-
       case 1:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const EmpruntsScreen(),
-          ),
-        );
+        page = const EmpruntsScreen();
         break;
-
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const EvenementsScreen(),
-          ),
-        );
+        page = const EvenementsScreen();
         break;
-
       case 3:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const MessagerieScreen(),
-          ),
-        );
+        page = const MessagerieScreen();
         break;
-
       case 4:
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const ProfilScreen(),
-          ),
-        );
+        page = const ProfilScreen();
         break;
     }
+
+    if (page != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => page!,
+        ),
+      );
+    }
+  }
+
+  void _ouvrirLivre(
+    BuildContext context,
+    Map<String, String> livre,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailLivreScreen(
+          titre: livre['titre'] ?? '',
+          auteur: livre['auteur'] ?? '',
+          categorie: livre['categorie'] ?? '',
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    final nomUtilisateur =
-        user?.displayName?.trim().isNotEmpty == true
-            ? user!.displayName!
-            : 'Membre';
+
+    if (user == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Veuillez vous connecter.'),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: beige,
-
       appBar: AppBar(
         backgroundColor: beige,
         elevation: 0,
@@ -129,13 +132,36 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Bonjour, $nomUtilisateur 👋',
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
+            // Nom de l'utilisateur
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(user.uid)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                final data = snapshot.data?.data();
+
+                final nomFirestore =
+                    data?['nomComplet']?.toString().trim() ?? '';
+
+                final nomAuth =
+                    user.displayName?.trim() ?? '';
+
+                final nomUtilisateur = nomFirestore.isNotEmpty
+                    ? nomFirestore
+                    : nomAuth.isNotEmpty
+                        ? nomAuth
+                        : 'Membre';
+
+                return Text(
+                  'Bonjour, $nomUtilisateur',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 8),
@@ -145,24 +171,6 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 color: secondary,
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Rechercher un livre',
-                prefixIcon: const Icon(
-                  Icons.search,
-                  color: brown,
-                ),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
               ),
             ),
 
@@ -181,51 +189,61 @@ class HomeScreen extends StatelessWidget {
 
             SizedBox(
               height: 210,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _bookCard(
-                    'Le Petit Prince',
-                    'Antoine de Saint-Exupéry',
-                    true,
-                  ),
-                  _bookCard(
-                    'L’Alchimiste',
-                    'Paulo Coelho',
-                    true,
-                  ),
-                  _bookCard(
-                    'Les Misérables',
-                    'Victor Hugo',
-                    false,
-                  ),
-                ],
+              child: StreamBuilder<
+                  QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('livres')
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: brown,
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text(
+                        'Erreur de chargement des livres.',
+                        style: TextStyle(color: brown),
+                      ),
+                    );
+                  }
+
+                  final documents = snapshot.data?.docs ?? [];
+
+                  if (documents.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'Aucun livre disponible.',
+                        style: TextStyle(color: secondary),
+                      ),
+                    );
+                  }
+
+                  final livres = documents.take(6).toList();
+
+                  return ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: livres.length,
+                    itemBuilder: (context, index) {
+                      final data = livres[index].data();
+
+                      final livre = <String, String>{
+                        'titre': data['titre']?.toString() ?? '',
+                        'auteur': data['auteur']?.toString() ?? '',
+                        'categorie':
+                            data['categorie']?.toString() ?? '',
+                      };
+
+                      return _bookCard(context, livre);
+                    },
+                  );
+                },
               ),
-            ),
-
-            const SizedBox(height: 30),
-
-            const Text(
-              'Recommandés pour vous',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            _recommendedCard(
-              'Une vie',
-              'Guy de Maupassant',
-            ),
-
-            const SizedBox(height: 15),
-
-            _recommendedCard(
-              'L’Étranger',
-              'Albert Camus',
             ),
 
             const SizedBox(height: 30),
@@ -241,12 +259,78 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 15),
 
-            _eventCard(
-              'Club de lecture',
-              'Samedi 15h',
+            StreamBuilder<
+                QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('event')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: brown,
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return const Text(
+                    'Erreur de chargement des événements.',
+                    style: TextStyle(color: secondary),
+                  );
+                }
+
+                final evenements = snapshot.data?.docs ?? [];
+
+                if (evenements.isEmpty) {
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text(
+                      'Aucun événement disponible.',
+                      style: TextStyle(color: secondary),
+                    ),
+                  );
+                }
+
+                final evenement = evenements.first.data();
+
+                return _eventCard(
+                  context,
+                  evenement['titre']?.toString() ?? '',
+                  evenement['date']?.toString() ?? '',
+                  evenement['heure']?.toString() ?? '',
+                );
+              },
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
+
+            Center(
+              child: TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const EvenementsScreen(),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'Voir tous les événements',
+                  style: TextStyle(
+                    color: brown,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -257,7 +341,6 @@ class HomeScreen extends StatelessWidget {
         unselectedItemColor: secondary,
         type: BottomNavigationBarType.fixed,
         onTap: (index) => _navigate(context, index),
-
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.menu_book_outlined),
@@ -285,184 +368,140 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _bookCard(
-    String title,
-    String author,
-    bool available,
+    BuildContext context,
+    Map<String, String> livre,
   ) {
-    return Container(
-      width: 145,
-      margin: const EdgeInsets.only(right: 15),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE5DCD3),
+    return InkWell(
+      onTap: () => _ouvrirLivre(context, livre),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 145,
+        margin: const EdgeInsets.only(right: 15),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFFE5DCD3),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 95,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEADFD4),
-              borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 95,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEADFD4),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.menu_book,
+                size: 40,
+                color: brown,
+              ),
             ),
-            child: const Icon(
-              Icons.menu_book,
-              size: 40,
-              color: brown,
+
+            const SizedBox(height: 10),
+
+            Text(
+              livre['titre'] ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
             ),
-          ),
 
-          const SizedBox(height: 10),
+            const SizedBox(height: 3),
 
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: textColor,
+            Text(
+              livre['auteur'] ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                color: secondary,
+              ),
             ),
-          ),
 
-          const SizedBox(height: 3),
+            const SizedBox(height: 6),
 
-          Text(
-            author,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              color: secondary,
+            const Text(
+              'Voir détails',
+              style: TextStyle(
+                fontSize: 11,
+                color: brown,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-
-          const SizedBox(height: 6),
-
-          Text(
-            available ? 'Disponible' : 'Indisponible',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: available
-                  ? const Color(0xFF5E8C61)
-                  : const Color(0xFFB85C5C),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _recommendedCard(
-    String title,
-    String author,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE5DCD3),
+          ],
         ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 65,
-            height: 80,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEADFD4),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.book,
-              color: brown,
-            ),
-          ),
-
-          const SizedBox(width: 15),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  author,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: secondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 
   Widget _eventCard(
+    BuildContext context,
     String title,
     String date,
+    String heure,
   ) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: brown,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.event,
-            color: Colors.white,
-            size: 35,
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const EvenementsScreen(),
           ),
+        );
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: brown,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.event,
+              color: Colors.white,
+              size: 35,
+            ),
 
-          const SizedBox(width: 15),
+            const SizedBox(width: 15),
 
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    '$date  •  $heure',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 5),
-
-              Text(
-                date,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

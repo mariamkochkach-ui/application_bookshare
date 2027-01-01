@@ -16,9 +16,6 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Déconnexion automatique au démarrage
-  await FirebaseAuth.instance.signOut();
-
   runApp(const BookShareApp());
 }
 
@@ -32,8 +29,7 @@ class BookShareApp extends StatelessWidget {
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, authSnapshot) {
-          if (authSnapshot.connectionState ==
-              ConnectionState.waiting) {
+          if (authSnapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(
               body: Center(
                 child: CircularProgressIndicator(),
@@ -65,9 +61,7 @@ class BookShareApp extends StatelessWidget {
               if (userSnapshot.hasError) {
                 return const Scaffold(
                   body: Center(
-                    child: Text(
-                      'Erreur de chargement du compte.',
-                    ),
+                    child: Text('Erreur de chargement du compte.'),
                   ),
                 );
               }
@@ -76,9 +70,7 @@ class BookShareApp extends StatelessWidget {
                   !userSnapshot.data!.exists) {
                 return const Scaffold(
                   body: Center(
-                    child: Text(
-                      'Profil utilisateur introuvable.',
-                    ),
+                    child: Text('Profil utilisateur introuvable.'),
                   ),
                 );
               }

@@ -17,6 +17,7 @@ class ModererMessagesScreen extends StatelessWidget {
     final confirmer = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        backgroundColor: beige,
         title: const Text('Supprimer le message'),
         content: const Text(
           'Voulez-vous vraiment supprimer ce message ?',
@@ -37,7 +38,7 @@ class ModererMessagesScreen extends StatelessWidget {
       ),
     );
 
-    if (confirmer != true) return;
+    if (confirmer != true || !context.mounted) return;
 
     try {
       await FirebaseFirestore.instance
@@ -118,13 +119,17 @@ class ModererMessagesScreen extends StatelessWidget {
               final conversation = conversations[index];
               final data = conversation.data();
 
-              final names = Map<String, dynamic>.from(
-                data['participantNames'] ?? {},
-              );
+              final rawNames = data['participantNames'];
+              final names = rawNames is Map
+                  ? Map<String, dynamic>.from(rawNames)
+                  : <String, dynamic>{};
 
-              final participants = List<String>.from(
-                data['participants'] ?? [],
-              );
+              final rawParticipants = data['participants'];
+              final participants = rawParticipants is List
+                  ? rawParticipants
+                      .whereType<String>()
+                      .toList()
+                  : <String>[];
 
               final nom1 = participants.isNotEmpty
                   ? names[participants[0]]?.toString() ?? 'Membre'

@@ -43,6 +43,7 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
     required String hint,
     required TextEditingController controller,
     int maxLines = 1,
+    bool obligatoire = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,15 +60,19 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
         TextFormField(
           controller: controller,
           maxLines: maxLines,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Ce champ est obligatoire';
-            }
-            return null;
-          },
+          validator: obligatoire
+              ? (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ce champ est obligatoire';
+                  }
+                  return null;
+                }
+              : null,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Color(0xFFB5A99F)),
+            hintStyle: const TextStyle(
+              color: Color(0xFFB5A99F),
+            ),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.all(15),
@@ -81,7 +86,10 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: brown, width: 1.5),
+              borderSide: const BorderSide(
+                color: brown,
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -90,7 +98,7 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
   }
 
   Future<void> ajouterLivre() async {
-    if (!_formKey.currentState!.validate()) {
+    if (isLoading || !_formKey.currentState!.validate()) {
       return;
     }
 
@@ -105,7 +113,6 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
         throw Exception('Vous devez être connecté.');
       }
 
-      // Vérifier le rôle du compte connecté
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -124,7 +131,6 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
         return;
       }
 
-      // Transformer les tags séparés par des virgules en liste
       final tags = tagsController.text
           .split(',')
           .map((tag) => tag.trim())
@@ -164,7 +170,9 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
         ),
       );
     } finally {
@@ -221,6 +229,7 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
                 label: 'Titre',
                 hint: 'Titre du livre',
                 controller: titreController,
+                obligatoire: true,
               ),
               const SizedBox(height: 18),
 
@@ -228,6 +237,7 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
                 label: 'Auteur',
                 hint: 'Nom de l’auteur',
                 controller: auteurController,
+                obligatoire: true,
               ),
               const SizedBox(height: 18),
 
@@ -306,7 +316,8 @@ class _AjouterLivreScreenState extends State<AjouterLivreScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: brown,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: brown.withValues(alpha: 0.6),
+                    disabledBackgroundColor:
+                        brown.withValues(alpha: 0.6),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

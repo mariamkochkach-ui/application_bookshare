@@ -119,7 +119,7 @@ class EmpruntsScreen extends StatelessWidget {
       itemCount: emprunts.length,
       itemBuilder: (context, index) {
         final data = emprunts[index].data();
-        final statut = data['statut'] ?? 'En attente';
+        final statut = data['statut']?.toString() ?? 'En attente';
 
         IconData statusIcon;
         Color statusColor;
@@ -158,7 +158,7 @@ class EmpruntsScreen extends StatelessWidget {
               ),
             ),
             title: Text(
-              data['titre'] ?? 'Livre sans titre',
+              data['titre']?.toString() ?? 'Livre sans titre',
               style: const TextStyle(
                 color: brown,
                 fontWeight: FontWeight.bold,
@@ -169,7 +169,7 @@ class EmpruntsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(data['auteur'] ?? ''),
+                  Text(data['auteur']?.toString() ?? ''),
                   const SizedBox(height: 5),
                   Text(
                     'Statut : $statut',
@@ -178,6 +178,11 @@ class EmpruntsScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (data['dateDemande'] is Timestamp)
+                    Text(
+                      'Date de demande : '
+                      '${_formatDate(data['dateDemande'])}',
+                    ),
                   if (data['dateRetour'] is Timestamp)
                     Text(
                       'Date de retour : '
@@ -198,7 +203,10 @@ class EmpruntsScreen extends StatelessWidget {
   }
 
   String _formatDate(dynamic value) {
-    final date = (value as Timestamp).toDate();
+    if (value is! Timestamp) return '';
+
+    final date = value.toDate();
+
     return '${date.day}/${date.month}/${date.year}';
   }
 

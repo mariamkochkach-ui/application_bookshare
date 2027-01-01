@@ -15,21 +15,21 @@ class GererLivresScreen extends StatelessWidget {
     String id,
     Map<String, dynamic> livre,
   ) async {
-    final titreController =
-        TextEditingController(text: livre['titre']?.toString() ?? '');
-
-    final auteurController =
-        TextEditingController(text: livre['auteur']?.toString() ?? '');
-
-    final isbnController =
-        TextEditingController(text: livre['isbn']?.toString() ?? '');
-
-    final codeBarresController =
-        TextEditingController(text: livre['codeBarres']?.toString() ?? '');
-
-    final resumeController =
-        TextEditingController(text: livre['resume']?.toString() ?? '');
-
+    final titreController = TextEditingController(
+      text: livre['titre']?.toString() ?? '',
+    );
+    final auteurController = TextEditingController(
+      text: livre['auteur']?.toString() ?? '',
+    );
+    final isbnController = TextEditingController(
+      text: livre['isbn']?.toString() ?? '',
+    );
+    final codeBarresController = TextEditingController(
+      text: livre['codeBarres']?.toString() ?? '',
+    );
+    final resumeController = TextEditingController(
+      text: livre['resume']?.toString() ?? '',
+    );
     final tagsController = TextEditingController(
       text: livre['tags'] is List
           ? (livre['tags'] as List).join(', ')
@@ -39,7 +39,7 @@ class GererLivresScreen extends StatelessWidget {
     final formKey = GlobalKey<FormState>();
 
     try {
-      await showDialog(
+      await showDialog<void>(
         context: context,
         builder: (dialogContext) {
           bool loading = false;
@@ -63,10 +63,21 @@ class GererLivresScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _champ(titreController, 'Titre'),
-                          _champ(auteurController, 'Auteur'),
+                          _champ(
+                            titreController,
+                            'Titre',
+                            obligatoire: true,
+                          ),
+                          _champ(
+                            auteurController,
+                            'Auteur',
+                            obligatoire: true,
+                          ),
                           _champ(isbnController, 'ISBN'),
-                          _champ(codeBarresController, 'Code-barres'),
+                          _champ(
+                            codeBarresController,
+                            'Code-barres',
+                          ),
                           _champ(
                             resumeController,
                             'Résumé',
@@ -86,7 +97,10 @@ class GererLivresScreen extends StatelessWidget {
                     onPressed: loading
                         ? null
                         : () => Navigator.pop(dialogContext),
-                    child: const Text('Annuler'),
+                    child: const Text(
+                      'Annuler',
+                      style: TextStyle(color: secondaryText),
+                    ),
                   ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -122,13 +136,16 @@ class GererLivresScreen extends StatelessWidget {
                                     codeBarresController.text.trim(),
                                 'resume': resumeController.text.trim(),
                                 'tags': tags,
-                                'categorie':
-                                    tags.isNotEmpty ? tags.first : '',
+                                'categorie': tags.isNotEmpty
+                                    ? tags.first
+                                    : '',
                               });
 
                               if (!dialogContext.mounted) return;
 
                               Navigator.pop(dialogContext);
+
+                              if (!context.mounted) return;
 
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -201,7 +218,10 @@ class GererLivresScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
+            child: const Text(
+              'Annuler',
+              style: TextStyle(color: secondaryText),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -215,7 +235,7 @@ class GererLivresScreen extends StatelessWidget {
       ),
     );
 
-    if (confirmer != true) return;
+    if (confirmer != true || !context.mounted) return;
 
     try {
       await FirebaseFirestore.instance
@@ -243,18 +263,21 @@ class GererLivresScreen extends StatelessWidget {
     TextEditingController controller,
     String label, {
     int maxLines = 1,
+    bool obligatoire = false,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
         maxLines: maxLines,
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'Ce champ est obligatoire';
-          }
-          return null;
-        },
+        validator: obligatoire
+            ? (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Ce champ est obligatoire';
+                }
+                return null;
+              }
+            : null,
         decoration: InputDecoration(
           labelText: label,
           filled: true,
@@ -335,6 +358,9 @@ class GererLivresScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15),
+                  side: const BorderSide(
+                    color: Color(0xFFE5DCD3),
+                  ),
                 ),
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(14),

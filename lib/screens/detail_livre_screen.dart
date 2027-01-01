@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'emprunts_screen.dart';
 
 class DetailLivreScreen extends StatefulWidget {
+  final String livreId;
   final String titre;
   final String auteur;
   final String categorie;
@@ -13,6 +14,7 @@ class DetailLivreScreen extends StatefulWidget {
 
   const DetailLivreScreen({
     super.key,
+    required this.livreId,
     required this.titre,
     required this.auteur,
     required this.categorie,
@@ -26,6 +28,8 @@ class DetailLivreScreen extends StatefulWidget {
 class _DetailLivreScreenState extends State<DetailLivreScreen> {
   static const Color beige = Color(0xFFF8F4EF);
   static const Color brown = Color(0xFF6B4F3A);
+  static const Color secondary = Color(0xFF8A7A6D);
+  static const Color gold = Color(0xFFA67C52);
 
   int note = 0;
   bool chargement = false;
@@ -52,6 +56,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
     try {
       await FirebaseFirestore.instance.collection('emprunts').add({
         'uid': user.uid,
+        'livreId': widget.livreId,
         'titre': widget.titre,
         'auteur': widget.auteur,
         'statut': 'En attente',
@@ -117,6 +122,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
     try {
       await FirebaseFirestore.instance.collection('avis').add({
         'uid': user.uid,
+        'livreId': widget.livreId,
         'titreLivre': widget.titre,
         'auteurLivre': widget.auteur,
         'note': note,
@@ -149,6 +155,97 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
         });
       }
     }
+  }
+
+  Widget afficherAvis() {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('avis')
+          .where('livreId', isEqualTo: widget.livreId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text(
+            'Erreur lors du chargement des avis.',
+            style: TextStyle(color: Colors.red),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(color: brown),
+          );
+        }
+
+        final avis = snapshot.data?.docs ?? [];
+
+        if (avis.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Text(
+              'Aucun avis pour ce livre.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: secondary),
+            ),
+          );
+        }
+
+        return Column(
+          children: avis.map((doc) {
+            final data = doc.data();
+
+            final int rating =
+                (data['note'] as num?)?.toInt() ?? 0;
+
+            final String commentaire =
+                data['commentaire']?.toString() ?? '';
+
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFE5DCD3),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: List.generate(
+                      5,
+                      (index) => Icon(
+                        index < rating
+                            ? Icons.star
+                            : Icons.star_border,
+                        color: gold,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    commentaire,
+                    style: const TextStyle(
+                      color: brown,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
   }
 
   @override
@@ -212,7 +309,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
               widget.auteur,
               style: const TextStyle(
                 fontSize: 16,
-                color: Color(0xFF8A7A6D),
+                color: secondary,
               ),
             ),
 
@@ -265,7 +362,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                       widget.disponibilite,
                       textAlign: TextAlign.end,
                       style: const TextStyle(
-                        color: Color(0xFF8A7A6D),
+                        color: secondary,
                       ),
                     ),
                   ),
@@ -332,7 +429,7 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                     index < note
                         ? Icons.star
                         : Icons.star_border,
-                    color: const Color(0xFFA67C52),
+                    color: gold,
                     size: 32,
                   ),
                 );
@@ -382,6 +479,24 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
                     : const Text('Envoyer mon avis'),
               ),
             ),
+
+            const SizedBox(height: 30),
+
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Avis des lecteurs',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: brown,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            afficherAvis(),
 
             const SizedBox(height: 20),
           ],

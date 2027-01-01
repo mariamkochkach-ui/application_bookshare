@@ -5,6 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'ajouter_livre_screen.dart';
 import 'emprunts_admin_screen.dart';
 import 'gerer_livres_screen.dart';
+import 'gerer_membres_screen.dart';
+import 'gerer_evenements_screen.dart';
+import 'moderer_messages_screen.dart';
 
 class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
@@ -17,11 +20,8 @@ class AdminScreen extends StatelessWidget {
       await FirebaseAuth.instance.signOut();
     } catch (e) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur de déconnexion : $e'),
-        ),
+        SnackBar(content: Text('Erreur de déconnexion : $e')),
       );
     }
   }
@@ -61,7 +61,6 @@ class AdminScreen extends StatelessWidget {
           ),
           const SizedBox(height: 25),
 
-          // Ajouter un livre
           _adminItem(
             context,
             icon: Icons.add_box_outlined,
@@ -71,14 +70,12 @@ class AdminScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      const AjouterLivreScreen(),
+                  builder: (_) => const AjouterLivreScreen(),
                 ),
               );
             },
           ),
 
-          // Gérer les livres
           _adminItem(
             context,
             icon: Icons.library_books_outlined,
@@ -88,22 +85,27 @@ class AdminScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      const GererLivresScreen(),
+                  builder: (_) => const GererLivresScreen(),
                 ),
               );
             },
           ),
 
-          // Gérer les membres
           _adminItem(
             context,
             icon: Icons.people_outline,
             title: 'Gérer les membres',
             subtitle: 'Consulter et gérer les membres',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GererMembresScreen(),
+                ),
+              );
+            },
           ),
 
-          // Emprunts et retours
           _adminItem(
             context,
             icon: Icons.assignment_outlined,
@@ -113,27 +115,40 @@ class AdminScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      const EmpruntsAdminScreen(),
+                  builder: (_) => const EmpruntsAdminScreen(),
                 ),
               );
             },
           ),
 
-          // Modérer les messages
           _adminItem(
             context,
             icon: Icons.message_outlined,
             title: 'Modérer les messages',
-            subtitle: 'Gérer les messages',
+            subtitle: 'Consulter et supprimer les messages inappropriés',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ModererMessagesScreen(),
+                ),
+              );
+            },
           ),
 
-          // Publier les événements
           _adminItem(
             context,
             icon: Icons.event_outlined,
             title: 'Publier les événements',
-            subtitle: 'Gérer les événements de la bibliothèque',
+            subtitle: 'Ajouter, modifier et supprimer les événements',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GererEvenementsScreen(),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -155,11 +170,7 @@ class AdminScreen extends StatelessWidget {
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.all(15),
-        leading: Icon(
-          icon,
-          color: brown,
-          size: 30,
-        ),
+        leading: Icon(icon, color: brown, size: 30),
         title: Text(
           title,
           style: const TextStyle(
@@ -172,16 +183,7 @@ class AdminScreen extends StatelessWidget {
           Icons.arrow_forward_ios,
           size: 16,
         ),
-        onTap: onTap ??
-            () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Cette fonctionnalité sera connectée ensuite.',
-                  ),
-                ),
-              );
-            },
+        onTap: onTap,
       ),
     );
   }

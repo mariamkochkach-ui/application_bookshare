@@ -19,7 +19,9 @@ class MessagerieScreen extends StatelessWidget {
 
     if (user == null) {
       return const Scaffold(
-        body: Center(child: Text('Veuillez vous connecter.')),
+        body: Center(
+          child: Text('Veuillez vous connecter.'),
+        ),
       );
     }
 
@@ -58,6 +60,7 @@ class MessagerieScreen extends StatelessWidget {
     );
   }
 
+  // Liste des conversations
   Widget _conversations(String uid) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
@@ -67,7 +70,9 @@ class MessagerieScreen extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(
-            child: Text('Erreur de chargement des conversations.'),
+            child: Text(
+              'Erreur de chargement des conversations.',
+            ),
           );
         }
 
@@ -88,23 +93,34 @@ class MessagerieScreen extends StatelessWidget {
           );
         }
 
+        // Trier les conversations selon la dernière activité
         docs.sort((a, b) {
-          final dateA = a.data()['updatedAt'] as Timestamp?;
-          final dateB = b.data()['updatedAt'] as Timestamp?;
+          final dateA = a.data()['updatedAt'];
+          final dateB = b.data()['updatedAt'];
 
-          return (dateB?.millisecondsSinceEpoch ?? 0)
-              .compareTo(dateA?.millisecondsSinceEpoch ?? 0);
+          final millisecondsA = dateA is Timestamp
+              ? dateA.millisecondsSinceEpoch
+              : 0;
+
+          final millisecondsB = dateB is Timestamp
+              ? dateB.millisecondsSinceEpoch
+              : 0;
+
+          return millisecondsB.compareTo(millisecondsA);
         });
 
         return ListView.separated(
           padding: const EdgeInsets.all(20),
           itemCount: docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final data = docs[index].data();
 
-            final participants =
-                List<String>.from(data['participants'] ?? []);
+            final participants = (data['participants'] as List?)
+                    ?.map((id) => id.toString())
+                    .toList() ??
+                [];
 
             final otherUid = participants.firstWhere(
               (id) => id != uid,
@@ -115,9 +131,11 @@ class MessagerieScreen extends StatelessWidget {
               return const SizedBox.shrink();
             }
 
-            final names = Map<String, dynamic>.from(
-              data['participantNames'] ?? {},
-            );
+            final names = data['participantNames'] is Map
+                ? Map<String, dynamic>.from(
+                    data['participantNames'],
+                  )
+                : <String, dynamic>{};
 
             final nom = names[otherUid]?.toString() ?? 'Membre';
 
@@ -133,6 +151,7 @@ class MessagerieScreen extends StatelessWidget {
     );
   }
 
+  // Liste des membres
   Widget _membres(String uid) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
@@ -141,7 +160,9 @@ class MessagerieScreen extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(
-            child: Text('Erreur de chargement des membres.'),
+            child: Text(
+              'Erreur de chargement des membres.',
+            ),
           );
         }
 
@@ -168,12 +189,15 @@ class MessagerieScreen extends StatelessWidget {
         return ListView.separated(
           padding: const EdgeInsets.all(20),
           itemCount: membres.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final data = membres[index].data();
 
-            final nom =
-                '${data['prenom'] ?? ''} ${data['nom'] ?? ''}'.trim();
+            final prenom = data['prenom']?.toString() ?? '';
+            final nomFamille = data['nom']?.toString() ?? '';
+
+            final nom = '$prenom $nomFamille'.trim();
 
             return _carte(
               context,
@@ -187,6 +211,7 @@ class MessagerieScreen extends StatelessWidget {
     );
   }
 
+  // Carte d'un membre ou d'une conversation
   Widget _carte(
     BuildContext context,
     String nom,
@@ -213,7 +238,9 @@ class MessagerieScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5DCD3)),
+          border: Border.all(
+            color: const Color(0xFFE5DCD3),
+          ),
         ),
         child: Row(
           children: [
@@ -229,7 +256,9 @@ class MessagerieScreen extends StatelessWidget {
                 ),
               ),
             ),
+
             const SizedBox(width: 13),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,6 +284,7 @@ class MessagerieScreen extends StatelessWidget {
                 ],
               ),
             ),
+
             const Icon(
               Icons.arrow_forward_ios,
               size: 16,

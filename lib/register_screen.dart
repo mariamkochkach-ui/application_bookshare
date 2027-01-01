@@ -34,24 +34,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _creerCompte() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading || !_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
     });
 
+    User? user;
+
     try {
-      final credential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
-
-      final user = credential.user!;
-
       final nom = _nomController.text.trim();
       final prenom = _prenomController.text.trim();
       final email = _emailController.text.trim();
+
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+        email: email,
+        password: _passwordController.text,
+      );
+
+      user = credential.user;
+
+      if (user == null) {
+        throw Exception('Impossible de créer le compte.');
+      }
 
       await user.updateDisplayName('$prenom $nom');
 
@@ -122,6 +128,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
     } catch (e) {
+      if (user != null) {
+        try {
+          await FirebaseAuth.instance.signOut();
+        } catch (_) {}
+      }
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(

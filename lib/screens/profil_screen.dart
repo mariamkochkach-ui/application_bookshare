@@ -19,7 +19,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController nameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
 
   String oldName = '';
@@ -41,6 +40,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
+      if (!mounted) return;
+
       setState(() {
         isLoading = false;
       });
@@ -63,7 +64,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
       }
 
       final email = user.email ?? '';
-
       final phone = data?['telephone'] ?? '';
 
       String date = 'Non disponible';
@@ -83,12 +83,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
       setState(() {
         oldName = name;
         oldEmail = email;
-        oldPhone = phone;
+        oldPhone = phone.toString();
         dateInscription = date;
 
         nameController.text = name;
-        emailController.text = email;
-        phoneController.text = phone;
+        phoneController.text = phone.toString();
 
         isLoading = false;
       });
@@ -111,7 +110,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   void dispose() {
     nameController.dispose();
-    emailController.dispose();
     phoneController.dispose();
     super.dispose();
   }
@@ -131,21 +129,47 @@ class _ProfilScreenState extends State<ProfilScreen> {
       final newName = nameController.text.trim();
       final newPhone = phoneController.text.trim();
 
-      await user.updateDisplayName(newName);
+      // Séparer le prénom et le nom
+      final nameParts = newName.split(RegExp(r'\s+'));
 
-      await FirebaseFirestore.instance
+      final prenom = nameParts.first;
+      final nom = nameParts.skip(1).join(' ');
+
+      // Préparer les références Firestore
+      final usersRef = FirebaseFirestore.instance
           .collection('users')
-          .doc(user.uid)
-          .update({
+          .doc(user.uid);
+
+      final publicProfileRef = FirebaseFirestore.instance
+          .collection('public_profiles')
+          .doc(user.uid);
+
+      // Mettre à jour les deux collections ensemble
+      final batch = FirebaseFirestore.instance.batch();
+
+      batch.update(usersRef, {
+        'prenom': prenom,
+        'nom': nom,
         'nomComplet': newName,
         'telephone': newPhone,
       });
+
+      batch.update(publicProfileRef, {
+        'prenom': prenom,
+        'nom': nom,
+      });
+
+      await batch.commit();
+
+      // Mettre à jour le nom dans Firebase Authentication
+      await user.updateDisplayName(newName);
 
       if (!mounted) return;
 
       setState(() {
         oldName = newName;
         oldPhone = newPhone;
+
         isEditing = false;
         isSaving = false;
       });

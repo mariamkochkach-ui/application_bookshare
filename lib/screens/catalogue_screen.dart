@@ -31,6 +31,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => DetailLivreScreen(
+          livreId: livre['id']!,
           titre: livre['titre']!,
           auteur: livre['auteur']!,
           categorie: livre['categorie']!,
@@ -43,7 +44,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: beige,
-
       appBar: AppBar(
         backgroundColor: beige,
         elevation: 0,
@@ -56,7 +56,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
         ),
         iconTheme: const IconThemeData(color: brown),
       ),
-
       body: Column(
         children: [
           Padding(
@@ -94,14 +93,12 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
               ),
             ),
           ),
-
           Expanded(
             child: StreamBuilder<
                 QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('livres')
                   .snapshots(),
-
               builder: (context, snapshot) {
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
@@ -182,9 +179,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
                     Expanded(
                       child: resultats.isEmpty
                           ? const Center(
@@ -215,7 +210,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                                     onTap: () {
                                       ouvrirDetails(livre);
                                     },
-
                                     leading: const CircleAvatar(
                                       backgroundColor: beige,
                                       child: Icon(
@@ -223,7 +217,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                                         color: brown,
                                       ),
                                     ),
-
                                     title: Text(
                                       livre['titre']!,
                                       style: const TextStyle(
@@ -231,14 +224,11 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-
                                     subtitle: Text(
                                       '${livre['auteur']}\n'
                                       '${livre['categorie']}',
                                     ),
-
                                     isThreeLine: true,
-
                                     trailing: const Icon(
                                       Icons.arrow_forward_ios,
                                       color: brown,

@@ -31,31 +31,21 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    if (_isLoading) return;
+
     setState(() {
       _isLoading = true;
     });
 
     try {
-      debugPrint('========== LOGIN START ==========');
-      debugPrint('Email: $email');
-
-      final credential = await FirebaseAuth.instance
-          .signInWithEmailAndPassword(
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
 
-      debugPrint('LOGIN SUCCESS');
-      debugPrint('UID: ${credential.user?.uid}');
-      debugPrint('Email: ${credential.user?.email}');
-
       // main.dart ouvre automatiquement
       // l'espace correspondant au rôle.
-
     } on FirebaseAuthException catch (e) {
-      debugPrint('LOGIN ERROR CODE: ${e.code}');
-      debugPrint('LOGIN ERROR MESSAGE: ${e.message}');
-
       if (!mounted) return;
 
       String message;
@@ -90,10 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: Colors.red,
         ),
       );
-
     } catch (e) {
-      debugPrint('GENERAL LOGIN ERROR: $e');
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -102,7 +89,6 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: Colors.red,
         ),
       );
-
     } finally {
       if (mounted) {
         setState(() {
