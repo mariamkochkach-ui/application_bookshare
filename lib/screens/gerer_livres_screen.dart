@@ -45,7 +45,7 @@ class GererLivresScreen extends StatelessWidget {
           bool loading = false;
 
           return StatefulBuilder(
-            builder: (context, setDialogState) {
+            builder: (dialogStateContext, setDialogState) {
               return AlertDialog(
                 backgroundColor: beige,
                 title: const Text(
@@ -155,11 +155,13 @@ class GererLivresScreen extends StatelessWidget {
                                 ),
                               );
                             } catch (e) {
-                              if (!dialogContext.mounted) return;
+                              if (!dialogStateContext.mounted) return;
 
                               setDialogState(() {
                                 loading = false;
                               });
+
+                              if (!context.mounted) return;
 
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(

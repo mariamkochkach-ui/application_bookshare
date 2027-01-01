@@ -33,6 +33,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  Future<void> _nettoyerCompteIncomplet(User? user) async {
+    if (user == null) return;
+
+    try {
+      await user.delete();
+    } catch (_) {
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
+    }
+  }
+
   Future<void> _creerCompte() async {
     if (_isLoading || !_formKey.currentState!.validate()) return;
 
@@ -100,6 +112,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       Navigator.pop(context);
     } on FirebaseAuthException catch (e) {
+      await _nettoyerCompteIncomplet(user);
+
       if (!mounted) return;
 
       String message;
@@ -128,11 +142,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
     } catch (e) {
-      if (user != null) {
-        try {
-          await FirebaseAuth.instance.signOut();
-        } catch (_) {}
-      }
+      await _nettoyerCompteIncomplet(user);
 
       if (!mounted) return;
 

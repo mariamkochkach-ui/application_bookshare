@@ -70,21 +70,18 @@ class _ConversationScreenState extends State<ConversationScreen> {
               '${profileData?['nom'] ?? ''}'.trim()
           : 'Membre';
 
-      // Garder les participants dans le même ordre
       final participants = [user.uid, widget.autreUid]..sort();
 
       final conversationRef = FirebaseFirestore.instance
           .collection('conversations')
           .doc(conversationId);
 
-      final batch = FirebaseFirestore.instance.batch();
-
-      batch.set(
-        conversationRef,
+      // Enregistrer d'abord la conversation.
+      await conversationRef.set(
         {
           'participants': participants,
           'participantNames': {
-            user.uid: nomActuel,
+            user.uid: nomActuel.isEmpty ? 'Membre' : nomActuel,
             widget.autreUid: widget.nom,
           },
           'lastMessage': texte,
@@ -94,16 +91,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
         SetOptions(merge: true),
       );
 
-      batch.set(
-        messagesCollection.doc(),
-        {
-          'senderId': user.uid,
-          'text': texte,
-          'createdAt': FieldValue.serverTimestamp(),
-        },
-      );
-
-      await batch.commit();
+      // Enregistrer ensuite le message.
+      await messagesCollection.add({
+        'senderId': user.uid,
+        'text': texte,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
       if (!mounted) return;
 
@@ -230,7 +223,6 @@ class _ConversationScreenState extends State<ConversationScreen> {
               },
             ),
           ),
-
           Container(
             padding: const EdgeInsets.all(12),
             color: Colors.white,
@@ -254,9 +246,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     onSubmitted: (_) => envoyerMessage(),
                   ),
                 ),
-
                 const SizedBox(width: 10),
-
                 IconButton(
                   onPressed: envoi ? null : envoyerMessage,
                   icon: envoi

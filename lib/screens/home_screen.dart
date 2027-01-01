@@ -83,6 +83,7 @@ class HomeScreen extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (context) => DetailLivreScreen(
+          livreId: livre['id'] ?? '',
           titre: livre['titre'] ?? '',
           auteur: livre['auteur'] ?? '',
           categorie: livre['categorie'] ?? '',
@@ -126,13 +127,11 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Nom de l'utilisateur
             StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('users')
@@ -144,8 +143,7 @@ class HomeScreen extends StatelessWidget {
                 final nomFirestore =
                     data?['nomComplet']?.toString().trim() ?? '';
 
-                final nomAuth =
-                    user.displayName?.trim() ?? '';
+                final nomAuth = user.displayName?.trim() ?? '';
 
                 final nomUtilisateur = nomFirestore.isNotEmpty
                     ? nomFirestore
@@ -230,9 +228,11 @@ class HomeScreen extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     itemCount: livres.length,
                     itemBuilder: (context, index) {
-                      final data = livres[index].data();
+                      final document = livres[index];
+                      final data = document.data();
 
                       final livre = <String, String>{
+                        'id': document.id,
                         'titre': data['titre']?.toString() ?? '',
                         'auteur': data['auteur']?.toString() ?? '',
                         'categorie':
@@ -334,7 +334,6 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 0,
         selectedItemColor: brown,
