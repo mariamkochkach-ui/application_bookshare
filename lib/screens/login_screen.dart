@@ -1,7 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../register_screen.dart';
+import 'catalogue_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -42,9 +44,6 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
         password: password,
       );
-
-      // main.dart ouvre automatiquement
-      // l'espace correspondant au rôle.
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -98,6 +97,15 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _continuerCommeVisiteur() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CatalogueScreen(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -121,6 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   size: 80,
                   color: Color(0xFF6B4F3A),
                 ),
+
                 const SizedBox(height: 20),
 
                 const Text(
@@ -240,6 +249,38 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ],
+                ),
+
+                const SizedBox(height: 12),
+
+                const Divider(
+                  color: Color(0xFFE5DCD3),
+                ),
+
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: _continuerCommeVisiteur,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text(
+                      'Continuer en tant que visiteur',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF6B4F3A),
+                      side: const BorderSide(
+                        color: Color(0xFF6B4F3A),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

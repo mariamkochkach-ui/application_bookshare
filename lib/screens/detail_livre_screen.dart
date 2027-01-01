@@ -37,17 +37,35 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
   final TextEditingController avisController = TextEditingController();
 
+  // Vérifier si l'utilisateur connecté est un Membre
+  Future<bool> estMembre() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return false;
+
+    final document = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
+
+    return document.exists && document.data()?['role'] == 'Membre';
+  }
+
   Future<void> demanderEmprunt() async {
     final user = FirebaseAuth.instance.currentUser;
 
-    if (user == null) {
+    if (user == null || !await estMembre()) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez vous connecter.'),
+          content: Text('Cette fonctionnalité est réservée aux membres.'),
         ),
       );
       return;
     }
+
+    if (!mounted) return;
 
     setState(() {
       chargement = true;
@@ -95,14 +113,18 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
   Future<void> envoyerAvis() async {
     final user = FirebaseAuth.instance.currentUser;
 
-    if (user == null) {
+    if (user == null || !await estMembre()) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez vous connecter.'),
+          content: Text('Cette fonctionnalité est réservée aux membres.'),
         ),
       );
       return;
     }
+
+    if (!mounted) return;
 
     if (note == 0 || avisController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -256,6 +278,8 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
     return Scaffold(
       backgroundColor: beige,
       appBar: AppBar(
@@ -370,115 +394,118 @@ class _DetailLivreScreenState extends State<DetailLivreScreen> {
               ),
             ),
 
-            const SizedBox(height: 25),
+            // Actions réservées aux membres
+            if (user != null) ...[
+              const SizedBox(height: 25),
 
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: chargement ? null : demanderEmprunt,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brown,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: chargement ? null : demanderEmprunt,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: brown,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                ),
-                child: chargement
-                    ? const CircularProgressIndicator(
-                        color: Colors.white,
-                      )
-                    : const Text(
-                        'Demander un emprunt',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                  child: chargement
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                        )
+                      : const Text(
+                          'Demander un emprunt',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Évaluer ce livre',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: brown,
                 ),
               ),
-            ),
 
-            const SizedBox(height: 12),
+              const SizedBox(height: 30),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(5, (index) {
-                return IconButton(
-                  onPressed: envoiAvis
-                      ? null
-                      : () {
-                          setState(() {
-                            note = index + 1;
-                          });
-                        },
-                  icon: Icon(
-                    index < note
-                        ? Icons.star
-                        : Icons.star_border,
-                    color: gold,
-                    size: 32,
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Évaluer ce livre',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: brown,
                   ),
-                );
-              }),
-            ),
-
-            const SizedBox(height: 15),
-
-            TextField(
-              controller: avisController,
-              maxLines: 3,
-              enabled: !envoiAvis,
-              decoration: InputDecoration(
-                hintText: 'Écrire un court avis sur ce livre...',
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
                 ),
               ),
-            ),
 
-            const SizedBox(height: 15),
+              const SizedBox(height: 12),
 
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton(
-                onPressed: envoiAvis ? null : envoyerAvis,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: brown,
-                  side: const BorderSide(color: brown),
-                  shape: RoundedRectangleBorder(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  return IconButton(
+                    onPressed: envoiAvis
+                        ? null
+                        : () {
+                            setState(() {
+                              note = index + 1;
+                            });
+                          },
+                    icon: Icon(
+                      index < note
+                          ? Icons.star
+                          : Icons.star_border,
+                      color: gold,
+                      size: 32,
+                    ),
+                  );
+                }),
+              ),
+
+              const SizedBox(height: 15),
+
+              TextField(
+                controller: avisController,
+                maxLines: 3,
+                enabled: !envoiAvis,
+                decoration: InputDecoration(
+                  hintText: 'Écrire un court avis sur ce livre...',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
                   ),
                 ),
-                child: envoiAvis
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: brown,
-                        ),
-                      )
-                    : const Text('Envoyer mon avis'),
               ),
-            ),
+
+              const SizedBox(height: 15),
+
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: envoiAvis ? null : envoyerAvis,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: brown,
+                    side: const BorderSide(color: brown),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: envoiAvis
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: brown,
+                          ),
+                        )
+                      : const Text('Envoyer mon avis'),
+                ),
+              ),
+            ],
 
             const SizedBox(height: 30),
 
